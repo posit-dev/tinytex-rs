@@ -39,8 +39,11 @@ impl Doc {
     }
 }
 
-pub const CLEAN_LOG: &str = "This is pdfTeX\nOutput written on doc.pdf (1 page).\n";
-pub const RERUN_LOG: &str = "This is pdfTeX\nLaTeX Warning: Label(s) may have changed. Rerun to get cross-references right.\n";
+/// Real engine logs, captured from `pdflatex` (see `tests/fixtures/log/README.md`).
+pub const CLEAN_LOG: &str = include_str!("../fixtures/log/engine-clean.log");
+pub const RERUN_LOG: &str = include_str!("../fixtures/log/engine-rerun.log");
+/// The real `.blg` of a `bibtex` run that cannot open `agsm.bst`.
+pub const BLG_NO_STYLE: &str = include_str!("../fixtures/log/bibtex-missing-style.blg");
 
 /// A successful engine run: writes `doc.log` and `doc.pdf`.
 pub fn ok(log: &str) -> Reply {
@@ -63,8 +66,11 @@ pub fn fails(log: &str) -> Reply {
     Reply::code(1).creates("doc.log", log)
 }
 
+/// The real log of an engine run that cannot find `pgfplots.sty`, for package
+/// `name`. Only the package name changes: the captured log names `pgfplots`
+/// where `name` goes, so any other name is a derived log, not a captured one.
 pub fn missing_sty(name: &str) -> String {
-    format!("! LaTeX Error: File `{name}.sty' not found.\n\nType X to quit.\n")
+    include_str!("../fixtures/log/engine-missing-package.log").replace("pgfplots", name)
 }
 
 /// `tlmgr search --file --global /name.sty` answers package `pkg`.
