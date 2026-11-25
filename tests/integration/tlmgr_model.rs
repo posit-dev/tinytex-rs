@@ -4,6 +4,7 @@
 
 use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use tinytex::test_support::{FakeTex, Reply};
@@ -17,9 +18,19 @@ pub struct Model {
     pub script: Mutex<VecDeque<(i32, bool)>>,
     /// Raw replies queued per `tlmgr` subcommand (see [`Model::raw`]).
     raw: Mutex<HashMap<String, VecDeque<Reply>>>,
+    /// Whether the repository is a TeX Live release newer than the tree, so
+    /// that `tlmgr search` fails with the year-mismatch text.
+    newer_remote: AtomicBool,
 }
 
 impl Model {
+    /// Makes the repository a newer TeX Live release than the tree, as the
+    /// default repository is after a year rollover: every `tlmgr search` then
+    /// exits 1 with the text of the `search-older-remote` fixture.
+    pub fn newer_remote(&self) {
+        self.newer_remote.store(true, Ordering::SeqCst);
+    }
+
     /// Queues `reply` as the answer to the next `tlmgr <subcommand> ..` call,
     /// replacing the status, stdout, and stderr the model would give. The
     /// model's own work for that call still happens (an `install` still
@@ -62,6 +73,7 @@ pub fn model(installed: &[&str], installable: &[&str], script: &[(i32, bool)]) -
         installable: installable.iter().map(|s| (*s).to_owned()).collect(),
         script: Mutex::new(script.iter().copied().collect()),
         raw: Mutex::new(HashMap::new()),
+        newer_remote: AtomicBool::new(false),
     })
 }
 
@@ -133,15 +145,51 @@ fn own_reply(model: &Model, args: &[String]) -> Option<Reply> {
                 .unwrap()
                 .pop_front()
                 .unwrap_or((0, true));
-            if installs {
-                let mut installed = model.installed.lock().unwrap();
-                for p in &args[i + 1..] {
-                    if model.installable.contains(p) {
+            let requested: Vec<&String> = args[i + 1..]
+                .iter()
+                .filter(|a| !a.starts_with('-'))
+                .collect();
+            let mut installed = model.installed.lock().unwrap();
+            let mut err = String::new();
+            let mut unknown = false;
+            for p in requested {
+                if model.installable.contains(p) {
+                    if installs {
                         installed.insert(p.clone());
+                    } else if code == 0 {
+                        // The silent rejection: a corrupt download is only
+                        // warned about (fixture `pathrepo-bad`).
+                        err.push_str(&format!(
+                            "TeXLive::TLUtils::check_file_and_remove: checksums differ for <tmp>/{p}.tar.xz:\n\
+                             TLPDB::_install_data: consistency checks failed for <repo>/archive/{p}.tar.xz\n"
+                        ));
                     }
+                } else if !installed.contains(p) {
+                    // Real tlmgr names the package and exits 1 (fixture
+                    // `install-nosuch`).
+                    unknown = true;
+                    err.push_str(&format!(
+                        "tlmgr install: package {p} not present in repository.\n"
+                    ));
                 }
             }
-            return Some(Reply::code(code));
+            if unknown {
+                err.push_str(
+                    "tlmgr: action install returned an error; continuing.\n\
+                     tlmgr: An error has occurred. See above messages. Exiting.\n",
+                );
+            }
+            let code = if code == 0 && unknown { 1 } else { code };
+            return Some(Reply::code(code).stderr(err));
+        }
+        if at("search").is_some() && model.newer_remote.load(Ordering::SeqCst) {
+            // Fixture `search-older-remote`: no stdout, status 1.
+            return Some(Reply::code(1).stderr(
+                "\ntlmgr: Local TeX Live (2025) is older than remote repository (2026).\n\
+                 Cross release updates are only supported with\n  \
+                 update-tlmgr-latest(.sh/.exe) --update\n\
+                 See https://tug.org/texlive/upgrade.html for details.\n",
+            ));
         }
         None
     }
