@@ -303,7 +303,6 @@ mod offline {
     // ---- known divergences: the fake is wrong, the fixture is right ----
 
     #[test]
-    #[ignore = "testing plan Phase 4: the model's `install` of an unknown package exits 0 and installs nothing; the real tool exits 1"]
     fn install_of_an_unknown_package_exits_nonzero() {
         let m = model(&[], &[], &[]);
         let got = real_tlmgr(&dist("conf-nosuch"), &fake(&m), &["install", "nosuch_zzz"]);
@@ -316,9 +315,9 @@ mod offline {
     }
 
     #[test]
-    #[ignore = "testing plan Phase 4: the model has no `search`; the real tool fails with the year-mismatch text when the repository is newer"]
     fn a_search_against_a_newer_repository_exits_nonzero() {
         let m = model(&[], &[], &[]);
+        m.newer_remote();
         let got = real_tlmgr(
             &dist("conf-older"),
             &fake(&m),
@@ -489,7 +488,6 @@ mod real {
 
     /// Inside a sandbox: `install` of a package no repository has.
     #[test]
-    #[ignore = "testing plan Phase 4: the model's `install` of an unknown package exits 0; the real tool exits 1"]
     fn install_of_an_unknown_package_matches_the_real_tlmgr() {
         let Some(sb) = sandbox::gate("install_of_an_unknown_package_matches_the_real_tlmgr") else {
             return;
