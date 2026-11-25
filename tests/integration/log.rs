@@ -279,7 +279,7 @@ fn other_ctex_fontsets_are_searched() {
 fn missing_bst_in_a_blg_log() {
     // quarto-dev/quarto-cli#15376, #15377: bibtex writes the next log line
     // right after the style file name
-    let blg = "This is BibTeX, Version 0.99e (TeX Live 2026)\nThe top-level auxiliary file: doc.aux\nI couldn't open style file agsm.bst\n---line 7 of file doc.aux\n : \\bibstyle{agsm\n :               }\nI'm skipping whatever remains of this command\nI found no style file---while reading file doc.aux\n(There were 2 error messages)\n";
+    let blg = include_str!("../fixtures/log/bibtex-missing-style.blg");
     assert_eq!(missing_packages(blg, None), vec![file("agsm.bst")]);
 }
 
@@ -787,4 +787,34 @@ fn log_types_round_trip_through_json() {
     let back: AccessibilityWarnings =
         serde_json::from_str(&serde_json::to_string(&a).unwrap()).unwrap();
     assert_eq!(back, a);
+}
+
+// ---- real logs (tests/fixtures/log/README.md, "Captured logs") ----
+
+#[test]
+fn the_real_missing_package_log_names_the_package() {
+    let log = include_str!("../fixtures/log/engine-missing-package.log");
+    assert_eq!(missing_packages(log, None), vec![file("pgfplots.sty")]);
+    // A package that is missing stops the run; it does not ask for a rerun.
+    assert!(!needs_rerun(log));
+}
+
+#[test]
+fn the_real_first_pass_log_asks_for_a_rerun_and_the_second_pass_does_not() {
+    let first = include_str!("../fixtures/log/engine-rerun.log");
+    assert!(needs_rerun(first));
+    // A first pass also logs `No file doc.aux.`, which asks for a rerun by
+    // itself; without that line the label warning must still do it.
+    let without_aux: String = first
+        .lines()
+        .filter(|l| !l.starts_with("No file "))
+        .map(|l| format!("{l}\n"))
+        .collect();
+    assert!(without_aux.contains("Rerun to get cross-references right"));
+    assert!(needs_rerun(&without_aux));
+    // A settled build: pass two of an empty document.
+    let clean = include_str!("../fixtures/log/engine-clean.log");
+    assert!(!needs_rerun(clean));
+    assert!(missing_packages(clean, None).is_empty());
+    assert!(clean.contains("Output written on doc.pdf (1 page, "));
 }

@@ -478,8 +478,6 @@ fn a_bibliography_failure_is_fatal_by_default_and_a_diagnostic_with_warn() {
     assert_eq!(c.runs, 2, "the loop continues");
 }
 
-const BLG_NO_STYLE: &str = "I couldn't open style file agsm.bst\n---line 7 of file doc.aux\n";
-
 fn bst_failure(x: &tinytex::test_support::FakeTex, second: Reply) {
     pdflatex(
         x,
