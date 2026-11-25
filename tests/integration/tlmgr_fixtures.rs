@@ -114,3 +114,23 @@ fn fixtures_are_not_subject_to_line_ending_conversion() {
         "missing `tests/fixtures/** -text`: {attrs:?}"
     );
 }
+
+#[test]
+fn the_fake_biber_replays_the_captured_lipo_failure() {
+    use tinytex::test_support::FakeTex;
+
+    let x = FakeTex::new();
+    x.reply("biber", &[], super::compile_support::biber_lipo());
+    let out = x.run(&CommandSpec::new("biber")).unwrap();
+    assert_eq!(out.status.code(), Some(255));
+    assert!(out.stdout.is_empty());
+    let err = String::from_utf8(out.stderr).unwrap();
+    assert!(
+        err.starts_with("usage: lipo <input_file> <command>"),
+        "{err}"
+    );
+    assert!(
+        err.contains("extracting arm64 binary with lipo failed"),
+        "{err}"
+    );
+}
