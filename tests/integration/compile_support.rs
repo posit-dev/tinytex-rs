@@ -45,6 +45,14 @@ pub const RERUN_LOG: &str = include_str!("../fixtures/log/engine-rerun.log");
 /// The real `.blg` of a `bibtex` run that cannot open `agsm.bst`.
 pub const BLG_NO_STYLE: &str = include_str!("../fixtures/log/bibtex-missing-style.blg");
 
+/// What a `biber` that fails on macOS 27 does: the captured reply of
+/// `biber --version` from TinyTeX 2025 (fixture `biber-lipo`). Exit 255, empty
+/// stdout, and the `lipo` usage text on stderr. Register it with
+/// `x.reply("biber", &[], biber_lipo())`.
+pub fn biber_lipo() -> Reply {
+    super::tlmgr_model::fixture("biber-lipo")
+}
+
 /// A successful engine run: writes `doc.log` and `doc.pdf`.
 pub fn ok(log: &str) -> Reply {
     Reply::ok()
