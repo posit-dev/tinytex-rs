@@ -60,6 +60,11 @@ the `tinytex` command-line binary (`cli` feature): `compile`, `detect`,
 
 ### Fixed
 
+- A failed on-demand tool install (a missing `bibtex`, `biber`, `texindy`, or engine) is
+  reported as `PackageInstall` with the packages and causes, in place of `EngineNotFound`
+  for the tool. Before, the install's result was dropped, so an install that failed, or an
+  installed-check that failed, looked like a tool that does not exist. An install that
+  succeeds without providing the tool is still `EngineNotFound`.
 - A failed `tlmgr search` is no longer reported as "no matching package". When no search
   for a log's missing files finds a package, `Tlmgr::packages_for_log` returns the first
   search error (the year mismatch before any other), and the compile fails with

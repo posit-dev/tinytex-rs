@@ -118,6 +118,38 @@ fn text(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
 }
 
+/// The outcome of an install that ran: `Ok` when at least one package landed
+/// or nothing was missing, so the caller runs its tool again. The update-and-
+/// retry already ran inside `install`, so when nothing landed, running again
+/// cannot help (decided 2026-11-24): that, and an install that failed outright,
+/// is a `PackageInstall` error with the packages and the causes.
+fn install_result(pkgs: &[String], attempt: Attempt) -> Result<(), CompileError> {
+    match attempt {
+        Attempt::Ran(out) if out.installed.is_empty() && !out.failed.is_empty() => {
+            Err(CompileError::PackageInstall {
+                reason: InstallFailure::InstallFailed,
+                source: TlmgrError::Failed {
+                    message: nothing_installed(&out),
+                },
+                packages: pkgs.to_vec(),
+                problems: out.problems,
+                update_warnings: out.update_warnings,
+            })
+        }
+        Attempt::Ran(_) | Attempt::Skipped => Ok(()),
+        Attempt::Failed(e) => Err(CompileError::PackageInstall {
+            reason: match e {
+                TlmgrError::TexLiveTooOld { .. } => InstallFailure::TexLiveTooOld,
+                _ => InstallFailure::InstallFailed,
+            },
+            source: e,
+            packages: pkgs.to_vec(),
+            problems: Vec::new(),
+            update_warnings: Vec::new(),
+        }),
+    }
+}
+
 /// Why an install left every package missing: one `packages: cause` clause
 /// per problem.
 fn nothing_installed(out: &InstallOutcome) -> String {
@@ -318,8 +350,9 @@ impl<'a> Session<'a> {
 
     /// Locates the package that provides `tool` with `tlmgr search` (falling
     /// back to the tool's own name, `xindy` for `texindy`) and installs it.
-    /// Only cancellation is an error; a failed install shows as the retry
-    /// still not finding the tool.
+    /// A failed search, and an install that left the package missing, are
+    /// `PackageInstall` errors; an install that succeeded but did not provide
+    /// the tool shows as the retry still not finding it.
     fn install_tool(&mut self, tool: &str) -> Result<(), CompileError> {
         let Some(tlmgr) = &self.tlmgr else {
             return Ok(());
@@ -334,8 +367,11 @@ impl<'a> Session<'a> {
         if pkgs.is_empty() {
             pkgs.push(package_for_command(tool));
         }
-        self.attempt(&pkgs)?;
-        Ok(())
+        match self.attempt(&pkgs)? {
+            // Nothing new to try: the caller's retry reports the tool.
+            Attempt::Skipped => Ok(()),
+            attempt => install_result(&pkgs, attempt),
+        }
     }
 
     fn emit(&self, e: Event) {
@@ -555,20 +591,6 @@ impl<'a> Session<'a> {
             });
         }
         match self.attempt(&pkgs)? {
-            // The update-and-retry already ran inside `install`: when nothing
-            // landed, rerunning the engine cannot help (decided 2026-11-24).
-            Attempt::Ran(out) if out.installed.is_empty() && !out.failed.is_empty() => {
-                Err(CompileError::PackageInstall {
-                    reason: InstallFailure::InstallFailed,
-                    source: TlmgrError::Failed {
-                        message: nothing_installed(&out),
-                    },
-                    packages: pkgs.clone(),
-                    problems: out.problems.clone(),
-                    update_warnings: out.update_warnings.clone(),
-                })
-            }
-            Attempt::Ran(_) => Ok(()),
             Attempt::Skipped => Err(CompileError::PackageInstall {
                 reason: InstallFailure::InstallFailed,
                 source: TlmgrError::Failed {
@@ -581,16 +603,7 @@ impl<'a> Session<'a> {
                 problems: Vec::new(),
                 update_warnings: Vec::new(),
             }),
-            Attempt::Failed(e) => Err(CompileError::PackageInstall {
-                reason: match e {
-                    TlmgrError::TexLiveTooOld { .. } => InstallFailure::TexLiveTooOld,
-                    _ => InstallFailure::InstallFailed,
-                },
-                source: e,
-                packages: pkgs.clone(),
-                problems: Vec::new(),
-                update_warnings: Vec::new(),
-            }),
+            attempt => install_result(&pkgs, attempt),
         }
     }
 
