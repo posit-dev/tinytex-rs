@@ -28,9 +28,10 @@ use crate::tlmgr::{InstallProblem, TlmgrError, UpdateWarning};
 mod place;
 mod run;
 
+pub(crate) use place::stem_name;
 pub use place::{AUX_EXTENSIONS, aux_files};
 pub(crate) use place::{move_file, tweak_aux};
-pub(crate) use run::input_path_var;
+pub(crate) use run::{input_path_var, stem_of};
 
 /// The default total engine runs, first included (Quarto 1's `(minRuns || 1)`).
 pub(crate) const DEFAULT_MIN_RUNS: u32 = 1;

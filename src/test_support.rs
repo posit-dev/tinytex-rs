@@ -285,6 +285,11 @@ pub fn input_path_var(
     crate::compile::input_path_var(paths, inherited)
 }
 
+/// The name the compile gives the output with extension `ext` of `tex`.
+pub fn output_name(tex: &std::path::Path, ext: &str) -> std::ffi::OsString {
+    crate::compile::stem_name(&crate::compile::stem_of(tex), ext)
+}
+
 /// R's Windows `.aux` tweak, a pure function; `None` when nothing changes.
 pub fn tweak_aux(aux: &str) -> Option<String> {
     crate::compile::tweak_aux(aux)

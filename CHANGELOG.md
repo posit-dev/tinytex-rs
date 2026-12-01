@@ -12,6 +12,9 @@ the `tinytex` command-line binary (`cli` feature): `compile`, `detect`,
 
 ### Changed
 
+- `aux_files` takes `impl AsRef<OsStr>` and returns `Vec<OsString>`, where it took `&str`
+  and returned `Vec<String>`, so a stem that is not valid UTF-8 keeps its bytes. Callers that
+  pass a `&str` still compile; callers that compare the names with `String`s break.
 - `CompileError::EngineNotFound` gains `kind: ToolKind` (`Engine` or `Auxiliary`). A missing
   `bibtex`, `biber`, `makeindex`, or `texindy` is `Auxiliary`, and its message says
   "auxiliary tool", so a host no longer advises choosing another engine for it. This breaks
@@ -101,6 +104,10 @@ the `tinytex` command-line binary (`cli` feature): `compile`, `detect`,
 
 ### Fixed
 
+- A `.tex` file whose name is not valid UTF-8 (possible on Linux) compiles. The compile
+  carried the name's stem as lossy text, so every derived name (`.log`, `.pdf`, `.aux`,
+  `.bcf`, `.idx`, the cleanup list) had a replacement character in place of the bad bytes
+  and missed the files the engine wrote. The stem is now kept as an `OsString`.
 - `CompileRequest::input_paths` no longer replaces an inherited `TEXINPUTS` or `BSTINPUTS`.
   The request's folders come first, each followed by `;`, then the inherited value
   unchanged, so its own empty entries still decide whether and where kpathsea adds its

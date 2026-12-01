@@ -1,5 +1,6 @@
 //! Output placement, the auxiliary-file list, and the Windows `.aux` tweak.
 
+use std::ffi::{OsStr, OsString};
 use std::io;
 use std::path::Path;
 
@@ -42,18 +43,29 @@ const STEMMED: usize = 19;
 
 /// The file names the cleanup considers for the document `stem`, in
 /// [`AUX_EXTENSIONS`] order.
-pub fn aux_files(stem: &str) -> Vec<String> {
+pub fn aux_files(stem: impl AsRef<OsStr>) -> Vec<OsString> {
+    let stem = stem.as_ref();
     AUX_EXTENSIONS
         .iter()
         .enumerate()
         .map(|(i, e)| {
             if i < STEMMED {
-                format!("{stem}.{e}")
+                stem_name(stem, e)
             } else {
-                (*e).to_owned()
+                OsString::from(e)
             }
         })
         .collect()
+}
+
+/// `<stem>.<ext>`, keeping the stem's bytes: a file name need not be valid
+/// UTF-8 (Linux), and a lossy conversion would name a file that does not
+/// exist.
+pub(crate) fn stem_name(stem: &OsStr, ext: &str) -> OsString {
+    let mut name = stem.to_os_string();
+    name.push(".");
+    name.push(ext);
+    name
 }
 
 /// Moves `from` to `to`, creating `to`'s directory. When `rename` fails (a
