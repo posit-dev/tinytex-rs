@@ -12,6 +12,9 @@ the `tinytex` command-line binary (`cli` feature): `compile`, `detect`,
 
 ### Changed
 
+- `Tlmgr::is_installed` returns `Result<bool, TlmgrError>`. A package `tlmgr` does not
+  know is still `Ok(false)`; a real failure of `tlmgr info` is now the error, where before
+  it counted as "not installed". This breaks callers of `is_installed`.
 - `Tlmgr::info` returns an `InfoReply` with the rows (`rows`) and the requested names
   `tlmgr` reported as unknown (`unknown`), in place of the rows alone. This breaks callers
   of `info`.
