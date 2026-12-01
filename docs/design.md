@@ -379,6 +379,8 @@ pub enum Event {
 pub struct Config {
     pub install_dir: Option<PathBuf>,             // TINYTEX_DIR; `--install-dir`
     pub repository: Option<String>,               // CTAN_REPO / caller override; `--repository`
+                                                  // passed to every `tlmgr` call but `option`, unless
+                                                  // `tlmgr_opts` names one; the saved setting is unchanged
     pub tlmgr_opts: Vec<String>,                  // latex-tlmgr-opts; `--tlmgr-opt`
     pub prevent_install: bool,                    // TINYTEX_PREVENT_INSTALL (M5); environment only
     pub tlmgr_update: TlmgrUpdate,                // `--tlmgr-update`

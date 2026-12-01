@@ -150,7 +150,8 @@ impl InstallProblem {
         };
         let mut text = format!(
             "{what}: try again later, or choose another repository for this run only by \
-             passing `--repository URL` to tlmgr (`Config::tlmgr_opts`)."
+             passing `--repository URL` (the CLI's flag, `Config::repository`, or \
+             `Config::tlmgr_opts`)."
         );
         if let Some(year) = self.frozen_year {
             text.push_str(&format!(
@@ -754,6 +755,15 @@ impl InstallRun {
     }
 }
 
+/// Whether a `tlmgr` option names the repository: tlmgr's
+/// `location|repository|repo`, with one or two dashes, the value attached by
+/// `=` or in the next argument.
+fn names_repository(opt: &str) -> bool {
+    let name = opt.trim_start_matches('-');
+    let name = name.split('=').next().unwrap_or(name);
+    opt.starts_with('-') && matches!(name, "location" | "repository" | "repo")
+}
+
 /// The arguments of `tlmgr update` for `opts`, after the global options.
 fn update_args(opts: &UpdateOpts, usermode: bool) -> Vec<String> {
     let mut args = vec!["update".to_owned()];
@@ -821,11 +831,25 @@ impl Tlmgr<'_> {
         }
     }
 
-    /// `tlmgr` with the configured global options in front of `args`.
+    /// `tlmgr` with the configured global options in front of `args`:
+    /// `--usermode`, then `--repository` for [`Config::repository`], then
+    /// [`Config::tlmgr_opts`].
+    ///
+    /// The repository applies to this call only; the saved `tlmgr option
+    /// repository` never changes. It is left out where `tlmgr_opts` already
+    /// names a repository (the more specific setting wins), and for the
+    /// `option` action, which reads and writes the saved setting itself.
     fn tlmgr_spec(&self, args: &[String], changes_installation: bool) -> CommandSpec {
         let mut spec = self.program("tlmgr");
         if self.cfg.usermode {
             spec.args.push("--usermode".into());
+        }
+        if let Some(url) = &self.cfg.repository
+            && !self.cfg.tlmgr_opts.iter().any(|o| names_repository(o))
+            && args.first().map(String::as_str) != Some("option")
+        {
+            spec.args.push("--repository".into());
+            spec.args.push(url.into());
         }
         spec.args.extend(self.cfg.tlmgr_opts.iter().map(Into::into));
         spec.args.extend(args.iter().map(Into::into));

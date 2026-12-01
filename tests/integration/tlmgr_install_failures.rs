@@ -511,6 +511,8 @@ fn a_checksum_mismatch_names_the_repository_and_the_per_run_option() {
     assert!(advice.contains("corrupt or incomplete"), "{advice}");
     assert!(advice.contains("try again later"), "{advice}");
     assert!(advice.contains("--repository URL"), "{advice}");
+    assert!(advice.contains("Config::repository"), "{advice}");
+    assert!(advice.contains("Config::tlmgr_opts"), "{advice}");
     assert!(!advice.contains("option repository"), "{advice}");
     assert!(
         !advice.contains("tlnet-final"),

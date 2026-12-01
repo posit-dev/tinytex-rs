@@ -477,6 +477,113 @@ fn usermode_and_tlmgr_opts_precede_the_action() {
     );
 }
 
+const REPO: &str = "https://example.org/tlnet";
+
+/// The `tlmgr` lines of `x`, the `option` action aside.
+fn tlmgr_lines(x: &FakeTex) -> Vec<String> {
+    x.lines()
+        .into_iter()
+        .filter(|l| l.starts_with("tlmgr ") && !l.contains(" option "))
+        .collect()
+}
+
+/// Runs a search, an install that updates first, a remove, and `--version`.
+fn every_kind_of_call(cfg: &Config, name: &str) -> FakeTex {
+    let d = dist(name);
+    let m = model(&["present"], &["a"], &[]);
+    let x = fake(&m);
+    let t = Tlmgr::new(&d, cfg, &x, &NullObserver);
+    t.search_file(&SearchTerm::File("/a.sty".into())).unwrap();
+    t.install(&pkgs(&["present", "a"])).unwrap();
+    t.remove(&pkgs(&["a"])).unwrap();
+    t.run(&["--version"], false).unwrap();
+    x
+}
+
+#[test]
+fn config_repository_reaches_every_tlmgr_command_once() {
+    for usermode in [false, true] {
+        let cfg = cfg_with(|c| {
+            c.repository = Some(REPO.into());
+            c.usermode = usermode;
+            c.tlmgr_opts = pkgs(&["--verify-repo=none"]);
+        });
+        let x = every_kind_of_call(&cfg, &format!("repo-{usermode}"));
+        let lines = tlmgr_lines(&x);
+        for action in ["search", "info", "update", "install", "remove", "--version"] {
+            assert!(
+                lines.iter().any(|l| l.contains(action)),
+                "{action} ran: {lines:?}"
+            );
+        }
+        let head = if usermode {
+            format!("tlmgr --usermode --repository {REPO} --verify-repo=none ")
+        } else {
+            format!("tlmgr --repository {REPO} --verify-repo=none ")
+        };
+        for l in &lines {
+            assert!(l.starts_with(&head), "{l}");
+            assert_eq!(l.matches("--repository").count(), 1, "{l}");
+        }
+    }
+}
+
+#[test]
+fn without_config_repository_no_command_carries_one() {
+    let x = every_kind_of_call(&Config::default(), "repo-none");
+    let lines = tlmgr_lines(&x);
+    assert!(lines.len() >= 5, "{lines:?}");
+    assert!(
+        lines.iter().all(|l| !l.contains("--repository")),
+        "{lines:?}"
+    );
+}
+
+#[test]
+fn the_option_action_reads_and_writes_the_saved_repository_bare() {
+    let cfg = cfg_with(|c| c.repository = Some(REPO.into()));
+    let d = dist("repo-option");
+    let x = FakeTex::new();
+    x.reply(
+        "tlmgr",
+        &["option", "repository"],
+        Reply::ok()
+            .stdout("Default package repository (repository): https://saved.example/tlnet\n"),
+    );
+    let t = Tlmgr::new(&d, &cfg, &x, &NullObserver);
+    assert_eq!(t.repository().unwrap(), "https://saved.example/tlnet");
+    t.set_repository("https://new.example/tlnet").unwrap();
+    assert_eq!(
+        x.lines(),
+        [
+            "tlmgr option repository",
+            "tlmgr option repository https://new.example/tlnet"
+        ]
+    );
+}
+
+#[test]
+fn a_repository_in_tlmgr_opts_wins_over_config_repository() {
+    // tlmgr's option is `location|repository|repo`, with one or two dashes
+    // and the value attached by `=` or in the next argument.
+    for opts in [
+        vec!["--repository", "https://opts.example/tlnet"],
+        vec!["--repository=https://opts.example/tlnet"],
+        vec!["-repo", "https://opts.example/tlnet"],
+        vec!["--location=https://opts.example/tlnet"],
+    ] {
+        let cfg = cfg_with(|c| {
+            c.repository = Some(REPO.into());
+            c.tlmgr_opts = pkgs(&opts);
+        });
+        let x = every_kind_of_call(&cfg, &format!("repo-opts-{}", opts.join("")));
+        for l in tlmgr_lines(&x) {
+            assert!(!l.contains(REPO), "{opts:?}: {l}");
+            assert!(l.contains("opts.example"), "{opts:?}: {l}");
+        }
+    }
+}
+
 #[test]
 fn update_arguments_follow_the_options() {
     let cfg = Config::default();

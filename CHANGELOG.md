@@ -89,6 +89,12 @@ the `tinytex` command-line binary (`cli` feature): `compile`, `detect`,
 
 ### Fixed
 
+- `Config::repository`, which the CLI's `--repository URL` sets, reached no `tlmgr` call, so
+  the flag did nothing. Every `tlmgr` command now gets `--repository URL` after `--usermode`,
+  for that call only; the saved `tlmgr option repository` never changes, and the `option`
+  action itself stays bare. A repository in `Config::tlmgr_opts` (`--repository`,
+  `--repo`, or `--location`) wins. The advice for a corrupt or unreachable repository names
+  the CLI flag and `Config::repository` as well as `Config::tlmgr_opts`.
 - A failed on-demand tool install (a missing `bibtex`, `biber`, `texindy`, or engine) is
   reported as `PackageInstall` with the packages and causes, in place of `EngineNotFound`
   for the tool. Before, the install's result was dropped, so an install that failed, or an

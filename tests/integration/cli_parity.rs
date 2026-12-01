@@ -457,3 +457,65 @@ fn bib_engine_rejects_unknown_values_with_a_usage_error() {
     let ran = run(None, &["compile", "--tool", "bibtex", "doc.tex"]);
     assert_eq!(ran.code, 2);
 }
+
+/// The global `--repository` reaches every `tlmgr` command that `tlmgr
+/// install` and `compile` run (it once reached none).
+#[test]
+fn the_repository_flag_reaches_the_tlmgr_commands_of_install_and_compile() {
+    use super::compile_support::{CLEAN_LOG, doc, fails, missing_sty, ok};
+    use super::tlmgr_model::{fake, model};
+
+    let url = "https://example.org/tlnet";
+    let check = |x: &FakeTex| {
+        let lines: Vec<String> = x
+            .lines()
+            .into_iter()
+            .filter(|l| l.starts_with("tlmgr "))
+            .collect();
+        assert!(lines.iter().any(|l| l.contains(" install ")), "{lines:?}");
+        for l in &lines {
+            assert_eq!(l.matches(&format!("--repository {url}")).count(), 1, "{l}");
+        }
+    };
+
+    let x = Arc::new(fake(&model(&[], &["lipsum"], &[])));
+    let args = ["--repository", url, "tlmgr", "install", "lipsum"];
+    let ran = run_with(
+        &x,
+        Some("cli-repo-install"),
+        true,
+        args.iter().map(OsString::from).collect(),
+    );
+    assert_eq!(ran.code, 0, "{}", ran.err);
+    check(&x);
+
+    let d = doc();
+    let x = Arc::new(fake(&model(&[], &["pgfplots"], &[])));
+    x.on(
+        "pdflatex",
+        &[],
+        vec![fails(&missing_sty("pgfplots")), ok(CLEAN_LOG)],
+    );
+    // The search carries the flag too, so it is answered with it in front.
+    x.reply(
+        "tlmgr",
+        &["--repository", url, "search"],
+        tinytex::test_support::Reply::ok()
+            .stdout("pgfplots:\n\ttexmf-dist/tex/latex/pgfplots/pgfplots.sty\n"),
+    );
+    let args = [
+        "--repository",
+        url,
+        "compile",
+        "--auto-install",
+        d.tex.to_str().unwrap(),
+    ];
+    let ran = run_with(
+        &x,
+        Some("cli-repo-compile"),
+        true,
+        args.iter().map(OsString::from).collect(),
+    );
+    assert_eq!(ran.code, 0, "{}", ran.err);
+    check(&x);
+}
