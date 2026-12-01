@@ -165,17 +165,64 @@ fn a_missing_package_is_installed_and_the_engine_retried() {
 }
 
 #[test]
-fn the_engine_is_rerun_after_a_failed_install_attempt_too() {
+fn a_failed_install_that_changed_nothing_fails_at_once_with_the_cause() {
+    // Decided 2026-11-24: after the update-and-retry, an install that left
+    // every package missing ends the compile; rerunning the engine cannot help.
     let d = doc();
-    // Not installable: the attempt leaves the package missing.
+    // Not installable: the model answers like `install-nosuch`.
     let m = model(&[], &[], &[]);
     let x = tex(&m);
     pdflatex(&x, vec![fails(&missing_sty("pgfplots")), ok(CLEAN_LOG)]);
     search_answer(&x, "pgfplots.sty", "pgfplots");
     let req = CompileRequest::new().auto_install(true);
-    let c = run("lp-failedattempt", &d, &req, &x).unwrap();
+    let err = run("lp-failedattempt", &d, &req, &x).unwrap_err();
+    assert_eq!(x.count("pdflatex"), 1, "the engine is not rerun");
+    assert_eq!(x.count("tlmgr install"), 2, "the retry still ran");
+    match err {
+        CompileError::PackageInstall {
+            reason: tinytex::log::InstallFailure::InstallFailed,
+            source: tinytex::TlmgrError::Failed { message },
+            ..
+        } => {
+            assert!(message.contains("pgfplots"), "{message}");
+            assert!(message.contains("not in the repository"), "{message}");
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn the_engine_is_rerun_when_at_least_one_package_landed() {
+    let d = doc();
+    // Two packages hold the file; only `a` can be installed.
+    let m = model(&[], &["a"], &[]);
+    let x = tex(&m);
+    pdflatex(&x, vec![fails(&missing_sty("pgfplots")), ok(CLEAN_LOG)]);
+    x.reply(
+        "tlmgr",
+        &["search", "--file", "--global", "/pgfplots.sty"],
+        Reply::ok().stdout(
+            "a:\n\ttexmf-dist/tex/latex/a/pgfplots.sty\nb:\n\ttexmf-dist/tex/latex/b/pgfplots.sty\n",
+        ),
+    );
+    let req = CompileRequest::new().auto_install(true);
+    let c = run("lp-partial", &d, &req, &x).unwrap();
     assert_eq!(c.runs, 2);
-    assert!(c.installed_packages.is_empty());
+    assert_eq!(c.installed_packages, ["a"]);
+}
+
+#[test]
+fn a_failed_hyphenation_install_reruns_and_never_becomes_a_package_install_error() {
+    // `initial()` keeps rerunning on a non-empty `failed`.
+    let d = doc();
+    let m = model(&[], &[], &[]);
+    let x = tex(&m);
+    let warning = "Package babel Warning: No hyphenation patterns were preloaded for\n(babel)                the language `Spanish' into the format.\n";
+    pdflatex(&x, vec![ok(warning), ok(CLEAN_LOG)]);
+    let req = CompileRequest::new().auto_install(true);
+    let c = run("lp-hyph-fails", &d, &req, &x).unwrap();
+    assert_eq!(x.count("tlmgr install"), 2, "{:?}", x.lines());
+    assert_eq!(c.runs, 2);
 }
 
 #[test]

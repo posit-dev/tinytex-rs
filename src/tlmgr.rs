@@ -69,6 +69,29 @@ pub enum InstallCause {
     Other,
 }
 
+impl std::fmt::Display for InstallCause {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            InstallCause::NoWritePermission => "no permission to change the installation",
+            InstallCause::ChecksumMismatch => "the repository served a corrupt file",
+            InstallCause::DownloadFailed => "the download from the repository failed",
+            InstallCause::TexLiveTooOld => "TeX Live is older than the repository",
+            InstallCause::NotInRepository => "not in the repository",
+            InstallCause::SearchFailed => "the package search failed",
+            InstallCause::SilentRejection => "tlmgr exited 0 but did not install it",
+            InstallCause::TlmgrOutdated => "tlmgr itself needs to be updated",
+            InstallCause::Other => "tlmgr failed",
+        })
+    }
+}
+
+impl std::fmt::Display for InstallProblem {
+    /// `pkg1, pkg2: cause`.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}: {}", self.packages.join(", "), self.cause)
+    }
+}
+
 /// Packages that one cause left missing.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[non_exhaustive]
@@ -397,6 +420,10 @@ pub enum TlmgrError {
     Interrupted,
     #[error("could not parse the output of `tlmgr {what}`")]
     Unparseable { what: String, output: String },
+    /// A failure that is not one process failing, such as an install that
+    /// left every package missing.
+    #[error("{message}")]
+    Failed { message: String },
 }
 
 impl TlmgrError {
@@ -408,6 +435,7 @@ impl TlmgrError {
             TlmgrError::TexLiveTooOld { .. } => "tlmgr.texlive_too_old",
             TlmgrError::Interrupted => "tlmgr.interrupted",
             TlmgrError::Unparseable { .. } => "tlmgr.unparseable",
+            TlmgrError::Failed { .. } => "tlmgr.failed",
         })
     }
 }
@@ -847,8 +875,8 @@ impl Tlmgr<'_> {
     /// some requested package is already installed, `tlmgr update` runs first
     /// (at most once per distribution per process). Exit status 0 is
     /// accepted; any other status, or a package still missing, runs
-    /// `update --self` and installs again once. The caller reruns its engine
-    /// after any attempt. `tlmgr path add` is never run. Fails with
+    /// `update --self` and installs again once. The compile reruns its engine
+    /// when at least one package landed. `tlmgr path add` is never run. Fails with
     /// [`TlmgrError::TexLiveTooOld`] when packages stay missing and the
     /// distribution is known to be a release behind the repository.
     pub fn install(&self, pkgs: &[String]) -> Result<InstallOutcome, TlmgrError> {
