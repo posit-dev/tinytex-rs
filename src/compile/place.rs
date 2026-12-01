@@ -58,7 +58,8 @@ pub fn aux_files(stem: &str) -> Vec<String> {
 
 /// Moves `from` to `to`, creating `to`'s directory. When `rename` fails (a
 /// move across filesystems, or onto an existing file on Windows) the file is
-/// copied, replacing `to`, and `from` is removed.
+/// copied next to `to` and that copy renamed over `to`, so a reader of the old
+/// `to` never sees a partly written file; then `from` is removed.
 pub(crate) fn move_file(
     from: &Path,
     to: &Path,
@@ -70,7 +71,15 @@ pub(crate) fn move_file(
     if rename(from, to).is_ok() {
         return Ok(());
     }
-    std::fs::copy(from, to)?;
+    let mut name = std::ffi::OsString::from(".");
+    name.push(to.file_name().unwrap_or_default());
+    name.push(".tinytex-part");
+    let part = to.with_file_name(name);
+    let copied = std::fs::copy(from, &part).and_then(|_| std::fs::rename(&part, to));
+    if let Err(e) = copied {
+        let _ = std::fs::remove_file(&part);
+        return Err(e);
+    }
     std::fs::remove_file(from)
 }
 
