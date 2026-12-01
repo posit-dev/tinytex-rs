@@ -22,3 +22,39 @@ only edit is that the copy's root path is replaced by `/texlive`. The documents:
   exits 0 and warns `Label(s) may have changed`.
 - `bibtex-missing-style.blg`: `\bibliographystyle{agsm}` with no `agsm.bst`
   installed; BibTeX exits 2.
+
+## Captured logs, Phase 5 audit (2026-11-30)
+
+The `real-*` files are whole logs from real runs in a disposable copy of
+TinyTeX (TeX Live 2025, macOS 27, run with a cleared environment,
+`-interaction=nonstopmode -halt-on-error`). The only edit is that the copy's
+root path is replaced by `/texlive`. Each is the log of `doc.tex`, whose
+body is below the preamble shown:
+
+| Fixture | Engine | Document |
+| --- | --- | --- |
+| `real-font-no-size.log` | pdflatex | `\font\x=nosuchfontzz` (no `at` size) |
+| `real-fontspec-xelatex.log` | xelatex | `\usepackage{fontspec}\setmainfont{NoSuchFontZZ}` |
+| `real-fontspec-spaces-xelatex.log` | xelatex | the same with `No Such Font ZZ` |
+| `real-input-braced.log` | pdflatex | `\input{nosuchfilezz}` |
+| `real-input-primitive.log` | pdflatex | `\input nosuchfilezz` |
+| `real-encoding-file.log` | pdflatex | `\usepackage[LGR,T1]{fontenc}` (cbfonts absent) |
+| `real-fd-missing.log` | pdflatex | `\fontfamily{zzfam}\selectfont` (a warning, exit 0) |
+| `real-pdftex-encoding-file.log` | pdflatex | `\pdfmapfile{=my.map}`, whose entry names `nosuchenczz.enc` |
+| `real-babel-unknown-option.log` | pdflatex | `\usepackage[nosuchlangzz]{babel}` |
+| `real-babel-ok.log` | pdflatex | `\usepackage[english]{babel}`, first pass |
+| `real-epstopdf.log` | pdflatex | `\includegraphics{logo}` with only `logo.eps`, no shell escape |
+| `real-tikz-library.log` | pdflatex | `\usepackage{tikz}\usetikzlibrary{nosuchlibzz}` |
+| `real-undefined-cs.log` | pdflatex | an undefined control sequence in an `article` |
+| `real-documentmetadata-ok.log` | pdflatex | `\DocumentMetadata{pdfstandard=a-2b, lang=en-US}` |
+| `real-documentmetadata-no-latex-lab.log` | pdflatex | the same, with the `latex-lab` directory moved aside in the copy |
+| `real-tagpdf-no-alt.log` | lualatex | `\DocumentMetadata{lang=en-US, pdfstandard=ua-2, tagging=on}` and an image with no alt text |
+| `real-tagpdf-no-language.log` | lualatex | the same without `lang` |
+| `real-makeindex-errors.ilg` | makeindex | a `doc.idx` with an incomplete entry and an unmatched range |
+
+`real-tikz-library.log` also shows that the tikz matcher reports every
+`tikzlibrary*.code.tex` file the log mentions, loaded or not, once the log has
+a `! Package tikz Error:`. `real-undefined-cs.log` shows that the `l3backend`
+matcher reports `l3backend-pdftex.def` for any undefined control sequence in a
+healthy install (the `File:` line it reads is in every pdflatex log). Both are
+the upstream R behavior.

@@ -22,6 +22,7 @@ pub mod events;
 pub mod exec;
 pub mod fake_tex;
 pub mod log;
+pub mod log_real;
 pub mod real_tex;
 pub mod sandbox;
 pub mod sandbox_gate;
