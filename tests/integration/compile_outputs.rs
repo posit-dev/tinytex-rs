@@ -357,7 +357,10 @@ fn the_copy_fallback_replaces_the_target_whole() {
         }
     };
     move_file_with(&d.path("from.pdf"), &d.path("to.pdf"), &fail_cross_device).unwrap();
-    assert_eq!(std::fs::read_to_string(d.path("to.pdf")).unwrap(), "new bytes");
+    assert_eq!(
+        std::fs::read_to_string(d.path("to.pdf")).unwrap(),
+        "new bytes"
+    );
     assert_ne!(
         std::fs::metadata(d.path("to.pdf")).unwrap().ino(),
         old_inode,
