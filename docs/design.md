@@ -766,6 +766,8 @@ paths, and a path never has its separators rewritten. Codes and exit codes:
 | `tinytex tlmgr`: `TlmgrError::Interrupted`; any `Io` error of kind `TimedOut` (the `--timeout` deadline) | `cancelled` | 4 |
 | `tinytex log`: the file cannot be read | `io` | 3 |
 | `tinytex detect`: no installation found | `no_tex_installation` | 3 |
+| `tinytex detect`, `tlmgr`, `compile`: `DetectError::InvalidSetting` (an install directory or `tlmgr` path that names no usable TeX) | `invalid_setting` | 3 |
+| `tinytex detect`, `tlmgr`, `compile`: `DetectError::Unreadable` | `io` | 3 |
 
 A usage error exits 2 before any of these.
 

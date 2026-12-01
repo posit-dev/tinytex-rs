@@ -18,6 +18,7 @@ use clap::{CommandFactory, Parser};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+use crate::detect::DetectError;
 use crate::log::{AccessibilityWarnings, InstallFailure, LatexError, SearchTerm};
 use crate::tlmgr::{PathAction, UpdateOpts};
 use crate::{
@@ -34,7 +35,7 @@ use args::{EventsFormat, PathArg};
 pub const SCHEMA: u32 = 1;
 
 type EnvFn = Arc<dyn Fn(&str) -> Option<OsString> + Send + Sync>;
-type DetectFn = Arc<dyn Fn(&Config) -> Option<Distribution> + Send + Sync>;
+type DetectFn = Arc<dyn Fn(&Config) -> Result<Option<Distribution>, DetectError> + Send + Sync>;
 
 /// What the command reads from its surroundings, injectable for tests.
 pub struct Host {
@@ -130,6 +131,14 @@ impl Failure {
 
     fn no_installation() -> Self {
         Self::new("no_tex_installation", 3, "no TeX installation found")
+    }
+
+    fn from_detect(e: &DetectError) -> Self {
+        let code = match e {
+            DetectError::InvalidSetting { .. } => "invalid_setting",
+            _ => "io",
+        };
+        Self::new(code, 3, e.to_string())
     }
 
     fn from_compile(e: &CompileError) -> Self {
@@ -451,7 +460,7 @@ fn build_pair(
     apply_config(&mut config, g);
     apply_request(&mut request, a)?;
 
-    let dist = (ctx.host.detect)(&config);
+    let dist = (ctx.host.detect)(&config).map_err(|e| Failure::from_detect(&e))?;
     if a.auto_install {
         request.auto_install = true;
     } else if a.no_auto_install {
@@ -583,7 +592,9 @@ fn report_compiled(ctx: &Ctx<'_>, c: &mut Compiled) {
 
 fn detect_cmd(ctx: &Ctx<'_>, g: &Global) -> Result<i32, Failure> {
     let config = base_config(ctx.host, g);
-    let mut dist = (ctx.host.detect)(&config).ok_or_else(Failure::no_installation)?;
+    let mut dist = (ctx.host.detect)(&config)
+        .map_err(|e| Failure::from_detect(&e))?
+        .ok_or_else(Failure::no_installation)?;
     lossy_dist(&mut dist);
     let plain = || {
         let mut t = format!(
@@ -602,7 +613,9 @@ fn detect_cmd(ctx: &Ctx<'_>, g: &Global) -> Result<i32, Failure> {
 
 fn tlmgr(ctx: &Ctx<'_>, g: &Global, op: &TlmgrOp) -> Result<i32, Failure> {
     let config = base_config(ctx.host, g);
-    let dist = (ctx.host.detect)(&config).ok_or_else(Failure::no_installation)?;
+    let dist = (ctx.host.detect)(&config)
+        .map_err(|e| Failure::from_detect(&e))?
+        .ok_or_else(Failure::no_installation)?;
     let x = (ctx.host.exec)(g.timeout);
     let printer = Printer {
         io: ctx.io,

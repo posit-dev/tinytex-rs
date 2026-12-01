@@ -335,8 +335,9 @@ mod real {
     /// A TeX distribution for a read-only query, or `None` after printing why
     /// the test skips (a failure under `TINYTEX_RS_REQUIRE_TEX=1`).
     fn found(test: &str) -> Option<Distribution> {
-        let d =
-            tinytex::detect::find(&Config::default()).filter(|d| d.bin_dir.join("tlmgr").exists());
+        let d = tinytex::detect::find(&Config::default())
+            .expect("detection")
+            .filter(|d| d.bin_dir.join("tlmgr").exists());
         if d.is_none() {
             assert!(
                 std::env::var("TINYTEX_RS_REQUIRE_TEX").as_deref() != Ok("1"),
