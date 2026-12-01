@@ -206,7 +206,12 @@ fn a_missing_engine_is_engine_not_found_or_no_installation() {
         vec![Reply::ok().fails(io::ErrorKind::NotFound)],
     );
     match run("er-nf", &d, &CompileRequest::new(), &x).unwrap_err() {
-        CompileError::EngineNotFound { tool } => assert_eq!(tool, "pdflatex"),
+        CompileError::EngineNotFound { tool, kind } => {
+            assert_eq!(
+                (tool.as_str(), kind),
+                ("pdflatex", tinytex::ToolKind::Engine)
+            )
+        }
         other => panic!("{other:?}"),
     }
     let err = Compiler::new(None, Config::default())

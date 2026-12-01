@@ -412,8 +412,19 @@ pub struct Compiled {
 pub enum CompileError {
     #[error("no TeX installation found")]
     NoTexInstallation,
-    #[error("could not find `{tool}`")]
-    EngineNotFound { tool: String },
+    #[error("{}", not_found_message(tool, *kind))]
+    EngineNotFound { tool: String, kind: ToolKind },
+    /// A tool that exists but cannot run here, recognized from its output.
+    #[error("{}", incompatible_message(tool, *fault, macos.as_deref()))]
+    ToolIncompatible {
+        tool: String,
+        fault: ToolFault,
+        /// The macOS version, on macOS.
+        macos: Option<String>,
+        /// The first lines of the tool's output.
+        output: String,
+        exit_code: Option<i32>,
+    },
     #[error("{}", .summary.as_deref().unwrap_or("the TeX engine failed"))]
     Latex {
         summary: Option<String>,
@@ -460,6 +471,52 @@ pub enum CompileError {
     Io(#[from] io::Error),
 }
 
+/// What a program the compile runs is for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum ToolKind {
+    /// The TeX engine, or `latexmk`.
+    Engine,
+    /// A bibliography or index tool: `bibtex`, `biber`, `makeindex`, `texindy`.
+    Auxiliary,
+}
+
+/// Why a tool that exists cannot run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum ToolFault {
+    /// A universal binary that extracts its architecture with `lipo
+    /// -extract_family`, which the `lipo` of newer macOS rejects, so it
+    /// prints `lipo`'s usage instead of running (TinyTeX's `biber` 2.21;
+    /// plk/biber#510).
+    LipoExtractFamily,
+}
+
+fn not_found_message(tool: &str, kind: ToolKind) -> String {
+    match kind {
+        ToolKind::Engine => format!("could not find `{tool}`"),
+        ToolKind::Auxiliary => format!("could not find the auxiliary tool `{tool}`"),
+    }
+}
+
+fn incompatible_message(tool: &str, fault: ToolFault, macos: Option<&str>) -> String {
+    match fault {
+        ToolFault::LipoExtractFamily => {
+            let system = match macos {
+                Some(v) => format!("the `lipo` of macOS {v}"),
+                None => "this system's `lipo`".to_owned(),
+            };
+            format!(
+                "`{tool}` cannot run: it extracts its architecture with `lipo -extract_family`, \
+                 which {system} rejects, so it printed `lipo`'s usage instead \
+                 (plk/biber#510)"
+            )
+        }
+    }
+}
+
 /// The message of [`CompileError::PackageInstall`]: the reason and the
 /// source, then each problem's [`InstallProblem::advice`] and each failed
 /// update, one per line.
@@ -485,6 +542,7 @@ impl CompileError {
         ErrorCode::new(match self {
             CompileError::NoTexInstallation => "compile.no_tex_installation",
             CompileError::EngineNotFound { .. } => "compile.engine_not_found",
+            CompileError::ToolIncompatible { .. } => "compile.tool_incompatible",
             CompileError::Latex { .. } => "compile.latex",
             CompileError::PackageInstall { .. } => "compile.package_install",
             CompileError::NoOutput => "compile.no_output",

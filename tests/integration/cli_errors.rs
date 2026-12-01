@@ -35,8 +35,28 @@ fn each_compile_error_variant_has_its_code_and_exit_code() {
         (
             CompileError::EngineNotFound {
                 tool: "pdflatex".into(),
+                kind: tinytex::ToolKind::Engine,
             },
             "engine_not_found",
+            3,
+        ),
+        (
+            CompileError::EngineNotFound {
+                tool: "biber".into(),
+                kind: tinytex::ToolKind::Auxiliary,
+            },
+            "engine_not_found",
+            3,
+        ),
+        (
+            CompileError::ToolIncompatible {
+                tool: "biber".into(),
+                fault: tinytex::ToolFault::LipoExtractFamily,
+                macos: Some("27.2".into()),
+                output: String::new(),
+                exit_code: Some(255),
+            },
+            "tool_incompatible",
             3,
         ),
         (

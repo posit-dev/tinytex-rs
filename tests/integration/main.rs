@@ -13,6 +13,7 @@ pub mod compile_latexmk;
 pub mod compile_loop;
 pub mod compile_outputs;
 pub mod compile_support;
+pub mod compile_tools;
 pub mod compile_types;
 pub mod config;
 pub mod conformance;

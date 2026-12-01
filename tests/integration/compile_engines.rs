@@ -241,7 +241,12 @@ fn an_explicit_tool_path_that_does_not_exist_is_engine_not_found() {
         ..ToolPaths::default()
     });
     match compile_with(Some(dist), &d, &req, &x).unwrap_err() {
-        CompileError::EngineNotFound { tool } => assert_eq!(tool, "pdflatex"),
+        CompileError::EngineNotFound { tool, kind } => {
+            assert_eq!(
+                (tool.as_str(), kind),
+                ("pdflatex", tinytex::ToolKind::Engine)
+            )
+        }
         other => panic!("{other:?}"),
     }
     assert_eq!(
@@ -375,7 +380,12 @@ fn a_tool_that_is_still_missing_after_the_install_is_engine_not_found() {
     )
     .unwrap_err()
     {
-        CompileError::EngineNotFound { tool } => assert_eq!(tool, "pdflatex"),
+        CompileError::EngineNotFound { tool, kind } => {
+            assert_eq!(
+                (tool.as_str(), kind),
+                ("pdflatex", tinytex::ToolKind::Engine)
+            )
+        }
         other => panic!("{other:?}"),
     }
     assert_eq!(x.count("pdflatex"), 2, "one retry, not a loop");
@@ -398,7 +408,12 @@ fn without_auto_install_or_a_distribution_a_missing_tool_is_not_searched() {
     );
     x.reply("bibtex", &[], not_found());
     match run("ts-off", &d, &CompileRequest::new(), &x).unwrap_err() {
-        CompileError::EngineNotFound { tool } => assert_eq!(tool, "bibtex"),
+        CompileError::EngineNotFound { tool, kind } => {
+            assert_eq!(
+                (tool.as_str(), kind),
+                ("bibtex", tinytex::ToolKind::Auxiliary)
+            )
+        }
         other => panic!("{other:?}"),
     }
     assert_eq!(x.count("tlmgr"), 0);
@@ -419,7 +434,13 @@ fn without_auto_install_or_a_distribution_a_missing_tool_is_not_searched() {
     let req = CompileRequest::new().auto_install(true).bib(Bib::Bibtex);
     let err = compile_with(None, &d, &req, &x).unwrap_err();
     assert!(
-        matches!(err, CompileError::EngineNotFound { .. }),
+        matches!(
+            err,
+            CompileError::EngineNotFound {
+                kind: tinytex::ToolKind::Auxiliary,
+                ..
+            }
+        ),
         "{err:?}"
     );
     assert_eq!(x.count("tlmgr"), 0, "engine-only mode never installs");

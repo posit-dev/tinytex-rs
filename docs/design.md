@@ -754,7 +754,8 @@ paths, and a path never has its separators rewritten. Codes and exit codes:
 | `CompileError` / other | `code` | Exit code |
 |---|---|---|
 | `NoTexInstallation` | `no_tex_installation` | 3 |
-| `EngineNotFound` | `engine_not_found` | 3 |
+| `EngineNotFound` (either `ToolKind`) | `engine_not_found` | 3 |
+| `ToolIncompatible` | `tool_incompatible` | 3 |
 | `Latex` | `latex_error` | 1 |
 | `PackageInstall` (`NoMatch`, `InstallFailed`) | `package_install` | 1 |
 | `PackageInstall` (`TexLiveTooOld`) | `texlive_too_old` | 5 |
