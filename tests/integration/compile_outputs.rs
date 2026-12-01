@@ -335,3 +335,43 @@ fn a_failing_rename_falls_back_to_copy_and_remove() {
     let e = move_file_with(&d.path("missing.pdf"), &d.path("x.pdf"), &fail).unwrap_err();
     assert_eq!(e.kind(), io::ErrorKind::NotFound);
 }
+
+/// The fallback replaces an existing output by a rename of a finished copy,
+/// never by rewriting it in place, so a viewer reading the old PDF never sees
+/// a truncated one: the old file (its inode) is left whole, and no temporary
+/// file is left behind.
+#[cfg(unix)]
+#[test]
+fn the_copy_fallback_replaces_the_target_whole() {
+    use std::os::unix::fs::MetadataExt;
+    let d = doc();
+    d.write("from.pdf", "new bytes");
+    d.write("to.pdf", "old bytes");
+    let old = std::fs::File::open(d.path("to.pdf")).unwrap();
+    let old_inode = old.metadata().unwrap().ino();
+    let fail_cross_device = |from: &std::path::Path, to: &std::path::Path| {
+        if from == d.path("from.pdf") {
+            Err(io::Error::other("cross-device link"))
+        } else {
+            std::fs::rename(from, to)
+        }
+    };
+    move_file_with(&d.path("from.pdf"), &d.path("to.pdf"), &fail_cross_device).unwrap();
+    assert_eq!(std::fs::read_to_string(d.path("to.pdf")).unwrap(), "new bytes");
+    assert_ne!(
+        std::fs::metadata(d.path("to.pdf")).unwrap().ino(),
+        old_inode,
+        "replaced by a rename"
+    );
+    assert_eq!(
+        std::io::read_to_string(old).unwrap(),
+        "old bytes",
+        "the old file is intact for a reader that has it open"
+    );
+    let mut names: Vec<String> = std::fs::read_dir(d.dir.path())
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    names.sort();
+    assert_eq!(names, ["doc.tex", "to.pdf"]);
+}

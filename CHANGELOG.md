@@ -89,6 +89,9 @@ the `tinytex` command-line binary (`cli` feature): `compile`, `detect`,
 
 ### Fixed
 
+- When an output cannot be renamed into place (another filesystem), it is copied next to
+  the target and that copy renamed over it, so a viewer reading the old PDF never sees a
+  partly written file.
 - One installation reached both through a `texbin` link and through its own `bin/<arch>`
   is one registry entry, so the two share one install lock and one set of update flags.
 - A `.bcf`, `.idx`, or `.aux` file older than the `.tex` file no longer picks `biber`,
