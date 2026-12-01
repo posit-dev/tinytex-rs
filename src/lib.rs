@@ -21,7 +21,8 @@ pub use config::{Config, Prefer, TlmgrUpdate};
 pub use detect::{Distribution, Kind};
 pub use exec::{CommandSpec, Event, Exec, NullObserver, Observer, StdExec};
 pub use tlmgr::{
-    FmtutilWarning, InstallOutcome, PathAction, Tlmgr, TlmgrError, UpdateOpts, UpdateOutcome,
+    FmtutilWarning, InfoReply, InstallOutcome, PathAction, Tlmgr, TlmgrError, UpdateOpts,
+    UpdateOutcome,
 };
 
 use std::fmt;

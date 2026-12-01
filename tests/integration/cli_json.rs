@@ -188,6 +188,39 @@ fn tlmgr_version_json_is_tl_version() {
 }
 
 #[test]
+fn tlmgr_info_json_lists_rows_and_unknown_names() {
+    let x = Arc::new(FakeTex::new());
+    x.on(
+        "tlmgr",
+        &["info"],
+        vec![
+            Reply::code(1)
+                .stdout(super::tlmgr_model::fixture_text("info-mixed", "stdout"))
+                .stderr(super::tlmgr_model::fixture_text("info-mixed", "stderr")),
+        ],
+    );
+    let ran = tlmgr_run(
+        "cj-info",
+        &x,
+        &[
+            "info",
+            "--fields",
+            "name",
+            "--only-installed",
+            "framed",
+            "animate",
+            "ocgx2",
+        ],
+    );
+    assert_eq!(ran.code, 0, "{}", ran.err);
+    let v = ran.json();
+    assert_eq!(v["schema"], 1);
+    assert_eq!(v["fields"], serde_json::json!(["name"]));
+    assert_eq!(v["rows"], serde_json::json!([["framed"]]));
+    assert_eq!(v["unknown"], serde_json::json!(["animate", "ocgx2"]));
+}
+
+#[test]
 fn tlmgr_install_json_is_install_outcome() {
     let x = Arc::new(FakeTex::new());
     x.on("tlmgr", &["info"], vec![Reply::ok()]);

@@ -10,16 +10,24 @@ and the compile driver with its engines, cleanup and output placement, and
 the `tinytex` command-line binary (`cli` feature): `compile`, `detect`,
 `tlmgr` and `log`, with a versioned JSON contract.
 
+### Changed
+
+- `Tlmgr::info` returns an `InfoReply` with the rows (`rows`) and the requested names
+  `tlmgr` reported as unknown (`unknown`), in place of the rows alone. This breaks callers
+  of `info`.
+- The JSON of `tinytex tlmgr info --json` gains an `unknown` field, the names listed in
+  `InfoReply::unknown`. The change is additive, so `schema` stays 1.
+
 ### Fixed
 
 - `missing_packages` no longer reports a loaded tikz library when the log has some other tikz error, and no longer reports `l3backend` for an ordinary undefined control sequence. Both narrow the upstream R behavior: the tikz matcher reads the library the error names, and the `l3backend` matcher needs an L3 internal name (`\__`, `\@@_`) in the error's context.
 - `Tlmgr::install` no longer fails when none of the requested packages is installed. The
   installed-check, `tlmgr info --only-installed`, exits 1 with no output for an unknown
-  package, and `Tlmgr::info` treated that as a command failure although its documentation
-  says an unknown package only leaves its row out. `info` now returns an empty list when
-  `tlmgr` says only that the packages are unknown, and still returns an error for any other
-  complaint. The mocked `tlmgr` in the tests now answers like the real one, which is why the
-  install tests had not caught this. This rule is provisional: it accepts only three known
-  stderr sentences, so a locale warning defeats it. The 0.2.0 release replaces it with a typed
-  `info` result that reports "unknown" only on positive evidence (exit status 1, empty stdout,
-  and every requested name in a `package NAME not locally!` line), and rewrites this entry.
+  package, and `Tlmgr::info` treated that as a command failure. `info` now reports a
+  package as unknown only on positive evidence: exit status exactly 1 (`tlmgr`'s status is
+  a bitmask, so 2 and 3 are failures), and the listed rows plus the requested names that
+  stderr reports in a `package NAME not locally!` (or `not found neither locally nor
+  remote!`) line account for every requested name. Names compare as whole strings, the
+  program-name prefix does not matter, and other stderr lines, such as perl's locale
+  warnings, are ignored. Anything else is an error. The mocked `tlmgr` in the tests now
+  answers like the real one, which is why the install tests had not caught this.

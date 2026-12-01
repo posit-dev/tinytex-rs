@@ -649,7 +649,7 @@ fn info_returns_the_requested_fields_per_package() {
     let rows = Tlmgr::new(&d, &cfg, &x, &NullObserver)
         .info(&pkgs(&["framed", "xcolor"]), &["name", "size"], true)
         .unwrap();
-    assert_eq!(rows, [["framed", "12345"], ["xcolor", "678"]]);
+    assert_eq!(rows.rows, [["framed", "12345"], ["xcolor", "678"]]);
     assert_eq!(
         x.lines(),
         ["tlmgr info --list --only-installed --data name,size framed xcolor"]
@@ -671,7 +671,8 @@ fn info_of_one_unknown_package_is_an_empty_list() {
     let rows = Tlmgr::new(&d, &cfg, &x, &NullObserver)
         .info(&pkgs(&["animate"]), &["name"], true)
         .unwrap();
-    assert!(rows.is_empty(), "{rows:?}");
+    assert!(rows.rows.is_empty(), "{rows:?}");
+    assert_eq!(rows.unknown, ["animate"]);
 }
 
 #[test]
@@ -690,7 +691,8 @@ fn info_of_unknown_packages_without_only_installed_is_also_an_empty_list() {
     let rows = Tlmgr::new(&d, &cfg, &x, &NullObserver)
         .info(&pkgs(&["nosuchpkg"]), &["name"], false)
         .unwrap();
-    assert!(rows.is_empty(), "{rows:?}");
+    assert!(rows.rows.is_empty(), "{rows:?}");
+    assert_eq!(rows.unknown, ["nosuchpkg"]);
 }
 
 #[test]

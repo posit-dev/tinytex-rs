@@ -35,6 +35,17 @@ pub struct InstallOutcome {
     pub warnings: Vec<FmtutilWarning>,
 }
 
+/// What [`Tlmgr::info`] found.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct InfoReply {
+    /// The requested fields of each package `tlmgr` knows, one row per package.
+    pub rows: Vec<Vec<String>>,
+    /// The requested names `tlmgr` reported as unknown, in the order requested,
+    /// each once.
+    pub unknown: Vec<String>,
+}
+
 /// What [`Tlmgr::update`] did.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "outcome", rename_all = "snake_case")]
@@ -386,13 +397,15 @@ impl Tlmgr<'_> {
     }
 
     /// `tlmgr info --list`: the requested `fields` of each package, one row per
-    /// output line. An unknown package does not fail the call; its row is absent.
+    /// output line, and the requested names `tlmgr` reports as unknown. An
+    /// unknown package does not fail the call; it is listed in
+    /// [`InfoReply::unknown`] and has no row. Any other failure is an error.
     pub fn info(
         &self,
         pkgs: &[String],
         fields: &[&str],
         only_installed: bool,
-    ) -> Result<Vec<Vec<String>>, TlmgrError> {
+    ) -> Result<InfoReply, TlmgrError> {
         let mut args = strings(&["info", "--list"]);
         if only_installed {
             args.push("--only-installed".to_owned());
@@ -409,7 +422,10 @@ impl Tlmgr<'_> {
             .map(|l| l.split(',').map(str::to_owned).collect())
             .collect();
         if out.status.success() {
-            return Ok(rows);
+            return Ok(InfoReply {
+                rows,
+                unknown: Vec::new(),
+            });
         }
         // `tlmgr info` exits 1 when a requested package is unknown, and still
         // lists the known ones. Its status is a bitmask (2 is an error), and a
@@ -423,7 +439,11 @@ impl Tlmgr<'_> {
             && !unknown.is_empty()
             && rows.len() + unknown.len() >= requested.len()
         {
-            return Ok(rows);
+            let unknown = dedup(pkgs)
+                .into_iter()
+                .filter(|p| unknown.contains(p))
+                .collect();
+            return Ok(InfoReply { rows, unknown });
         }
         Err(Self::command_error(&spec, &out))
     }
@@ -450,6 +470,7 @@ impl Tlmgr<'_> {
         }
         Ok(self
             .info(pkgs, &["name"], true)?
+            .rows
             .into_iter()
             .filter_map(|row| row.into_iter().next())
             .collect())
