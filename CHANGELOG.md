@@ -39,6 +39,11 @@ the `tinytex` command-line binary (`cli` feature): `compile`, `detect`,
 
 ### Fixed
 
+- The year text (`Local TeX Live (2025) is older than remote repository (2026)`) is read
+  from `tlmgr install` and `tlmgr search` as well as from `tlmgr update`, so it is no longer
+  lost when updates are off (`TlmgrUpdate::Never`). `Tlmgr::install` then fails with
+  `TexLiveTooOld` without running the `update --self` that cannot help, and
+  `Tlmgr::search_file` fails with `TexLiveTooOld` in place of a command error.
 - `missing_packages` no longer reports a loaded tikz library when the log has some other tikz error, and no longer reports `l3backend` for an ordinary undefined control sequence. Both narrow the upstream R behavior: the tikz matcher reads the library the error names, and the `l3backend` matcher needs an L3 internal name (`\__`, `\@@_`) in the error's context.
 - `Tlmgr::install` no longer fails when none of the requested packages is installed. The
   installed-check, `tlmgr info --only-installed`, exits 1 with no output for an unknown
