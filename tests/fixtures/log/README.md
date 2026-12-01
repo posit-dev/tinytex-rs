@@ -61,6 +61,11 @@ body is below the preamble shown:
 | `real-ctex-fontset-unavailable-pdflatex.log` | pdflatex | `fontset=fandol` with the fonts present, which pdflatex cannot use |
 | `real-ctex-fontset-not-found.log` | pdflatex | `fontset=nosuchzz` |
 
+| `real-class-missing.log` | pdflatex | `\documentclass{nosuchclasszz}` |
+| `real-font-pk-missing.log` | pdflatex | `\pdfmapfile{-pdftex.map}` and `\font\x=cmr10 scaled 1234`, with `mf` and `mf-nowin` moved aside and the generated PK removed |
+| `real-missfont.log` | pdflatex | the `missfont.log` that the same run wrote |
+| `real-mktexpk-stderr.txt` | pdflatex | the same run's stderr, which has `mktexpk: line 123: mf: command not found` |
+
 `ctex`, `pdfx` (with `xmpincl`), `glossaries`, `datetime2` were added to the copy with `tlmgr install`
 (`marginnote` and `sttools` were already there). `widetext` is not in TeX Live (a
 search of the frozen 2025 repository for `/widetext.sty` finds nothing), so no
