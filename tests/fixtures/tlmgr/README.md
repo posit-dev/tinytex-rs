@@ -47,6 +47,9 @@ files of the fixture.
 | `opt-repo-before`, `opt-repo-after` | `tlmgr option repository` before and after a call that used `--repository` | The saved value does not change |
 | `version` | `tlmgr --version` | Exit 0, a `version YYYY` line |
 | `search-older-remote` | `tlmgr search --file --global /ocgbase.sty` against the default repository (TeX Live 2026) from a 2025 tree | Exit 1, empty stdout, `Local TeX Live (2025) is older than remote repository (2026)` on stderr |
+| `search-ot1cmr` | `tlmgr search --file --global /ot1cmr.fd` from a 2025 copy with its repository set to the frozen 2025 `tlnet-final` | Exit 0; `latex:` then `latex-base-dev:`, each with the path (2026-11-30) |
+| `search-kpsewhich` | `... /kpsewhich`, same copy | Exit 0; `kpathsea.<platform>:` for 16 platforms (2026-11-30) |
+| `search-mf` | `... /mf`, same copy | Exit 0; 790 lines: the term is a substring of many paths, and only `metafont.<platform>` has `bin/<platform>/mf` (2026-11-30) |
 | `update-self-older` | `tlmgr update --self --dry-run` against the same default repository | Exit 1, the same text |
 | `search-empty` | `tlmgr --repository FROZEN search --file --global /nosuchfile-zzqq.sty` | **Exit 0**, only the repository line on stdout: a search that finds nothing is a success |
 | `repo-missing` | `tlmgr --repository <missing path> --verify-repo none install lipsum` | Exit 1, `TLPDB: not a directory, not loading: <repo>`, `Cannot load TeX Live database` |

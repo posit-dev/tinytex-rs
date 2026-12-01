@@ -1,0 +1,792 @@
+tlmgr: package repository https://ftp.math.utah.edu/pub/tex/historic/systems/texlive/2025/tlnet-final (not verified: valid signature with expired key)
+00texlive.image:
+	tlpkg/tlpsrc/mflogo-font.tlpsrc
+	tlpkg/tlpsrc/mfware.tlpsrc
+	tlpkg/tlpsrc/mf2pt1.tlpsrc
+	tlpkg/tlpsrc/mftinc.tlpsrc
+	tlpkg/tlpsrc/mflogo.tlpsrc
+	tlpkg/tlpsrc/mfnfss.tlpsrc
+	tlpkg/tlpsrc/mflua.tlpsrc
+	tlpkg/tlpsrc/mfirstuc.tlpsrc
+	tlpkg/tlpsrc/mfpic.tlpsrc
+	tlpkg/tlpsrc/mfpic4ode.tlpsrc
+	tlpkg/tlpsrc/mfb-oldstyle.tlpsrc
+babel:
+	texmf-dist/tex/generic/babel/locale/mfe/babel-mfe.ini
+	texmf-dist/tex/generic/babel/locale/mfe/babel-morisyen.tex
+bbm:
+	texmf-dist/doc/fonts/bbm/mfbatch.batch
+circuit-macros:
+	texmf-dist/doc/latex/circuit-macros/examples/mf/Makefile
+	texmf-dist/doc/latex/circuit-macros/examples/mf/cct.tfm
+	texmf-dist/doc/latex/circuit-macros/examples/mf/cct.mf
+	texmf-dist/doc/latex/circuit-macros/examples/mf/font.m4
+	texmf-dist/doc/latex/circuit-macros/examples/mf/mftest
+	texmf-dist/doc/latex/circuit-macros/mfpic.m4
+context:
+	texmf-dist/doc/context/sources/general/manuals/metafun/mfun-700.tex
+	texmf-dist/doc/context/sources/general/manuals/metafun/mfun-800.tex
+	texmf-dist/doc/context/sources/general/manuals/metafun/mfun-771.tex
+	texmf-dist/doc/context/sources/general/manuals/metafun/mfun-902.tex
+	texmf-dist/doc/context/sources/general/manuals/metafun/mfun-772.tex
+	texmf-dist/doc/context/sources/general/manuals/metafun/mfun-mrun-demo.mp
+	texmf-dist/doc/context/sources/general/manuals/metafun/mfun-773.tex
+	texmf-dist/doc/context/sources/general/manuals/metafun/mfun-776.tex
+	texmf-dist/doc/context/sources/general/manuals/metafun/mfun-900.tex
+	texmf-dist/doc/context/sources/general/manuals/metafun/mfun-775.tex
+	texmf-dist/doc/context/sources/general/manuals/metafun/mfun-901.tex
+	texmf-dist/doc/context/sources/general/manuals/metafun/mfun-774.tex
+gothic:
+	texmf-dist/source/fonts/gothic/mfall.bat
+knuth-errata:
+	texmf-dist/doc/generic/knuth-errata/mf84.bug
+knuth-hint:
+	texmf-dist/doc/generic/knuth-hint/mf/mf-changes.hnt
+	texmf-dist/doc/generic/knuth-hint/mfware/gftopk-changes.hnt
+	texmf-dist/doc/generic/knuth-hint/mfware/gftype.hnt
+	texmf-dist/doc/generic/knuth-hint/mfware/gftodvi.hnt
+	texmf-dist/doc/generic/knuth-hint/mfware/gftopk.hnt
+	texmf-dist/doc/generic/knuth-hint/mf/trapman.hnt
+	texmf-dist/doc/generic/knuth-hint/mfware/gftodvi-changes.hnt
+	texmf-dist/doc/generic/knuth-hint/mf/mf.hnt
+	texmf-dist/doc/generic/knuth-hint/mfware/mft-changes.hnt
+	texmf-dist/doc/generic/knuth-hint/mfware/gftype-changes.hnt
+	texmf-dist/doc/generic/knuth-hint/mfware/mft.hnt
+knuth-lib:
+	texmf-dist/tex/plain/knuth-lib/mftmac.tex
+knuth-local:
+	texmf-dist/mft/knuth-local/e.mft
+	texmf-dist/fonts/source/public/knuth-local/mfman.mf
+knuth-pdf:
+	texmf-dist/doc/generic/knuth-pdf/mfware/gftopk.pdf
+	texmf-dist/doc/generic/knuth-pdf/mfware/mft-changes.pdf
+	texmf-dist/doc/generic/knuth-pdf/mfware/gftype-changes.pdf
+	texmf-dist/doc/generic/knuth-pdf/mfware/gftype.pdf
+	texmf-dist/doc/generic/knuth-pdf/mfware/gftodvi.pdf
+	texmf-dist/doc/generic/knuth-pdf/mfware/gftopk-changes.pdf
+	texmf-dist/doc/generic/knuth-pdf/mf/mf.pdf
+	texmf-dist/doc/generic/knuth-pdf/mfware/mft.pdf
+	texmf-dist/doc/generic/knuth-pdf/mf/mf-changes.pdf
+	texmf-dist/doc/generic/knuth-pdf/mf/trapman.pdf
+	texmf-dist/doc/generic/knuth-pdf/mfware/gftodvi-changes.pdf
+latex-graphics-companion:
+	texmf-dist/doc/latex/latex-graphics-companion/inputs/mfpic.sty
+metafont:
+	texmf-dist/metafont/config/mf.ini
+	texmf-dist/doc/man/man1/mf.man1.pdf
+	texmf-dist/doc/man/man1/mf-nowin.man1.pdf
+	texmf-dist/doc/man/man1/mf.1
+	texmf-dist/metafont/base/mf.mf
+	texmf-dist/doc/man/man1/mf-nowin.1
+metafont.aarch64-linux:
+	bin/aarch64-linux/mf
+	bin/aarch64-linux/mf-nowin
+metafont.amd64-freebsd:
+	bin/amd64-freebsd/mf
+	bin/amd64-freebsd/mf-nowin
+metafont.amd64-netbsd:
+	bin/amd64-netbsd/mf-nowin
+	bin/amd64-netbsd/mf
+metafont.armhf-linux:
+	bin/armhf-linux/mf
+	bin/armhf-linux/mf-nowin
+metafont.i386-freebsd:
+	bin/i386-freebsd/mf-nowin
+	bin/i386-freebsd/mf
+metafont.i386-linux:
+	bin/i386-linux/mf
+	bin/i386-linux/mf-nowin
+metafont.i386-netbsd:
+	bin/i386-netbsd/mf
+	bin/i386-netbsd/mf-nowin
+metafont.i386-solaris:
+	bin/i386-solaris/mf
+	bin/i386-solaris/mf-nowin
+metafont.universal-darwin:
+	bin/universal-darwin/mf-nowin
+	bin/universal-darwin/mf
+metafont.windows:
+	bin/windows/mf.exe
+	bin/windows/mf-nowin.exe
+metafont.x86_64-cygwin:
+	bin/x86_64-cygwin/mf.exe
+	bin/x86_64-cygwin/mf-nowin.exe
+metafont.x86_64-darwinlegacy:
+	bin/x86_64-darwinlegacy/mf
+	bin/x86_64-darwinlegacy/mf-nowin
+metafont.x86_64-linux:
+	bin/x86_64-linux/mf-nowin
+	bin/x86_64-linux/mf
+metafont.x86_64-linuxmusl:
+	bin/x86_64-linuxmusl/mf
+	bin/x86_64-linuxmusl/mf-nowin
+metafont.x86_64-solaris:
+	bin/x86_64-solaris/mf-nowin
+	bin/x86_64-solaris/mf
+metapost:
+	texmf-dist/metapost/config/mfplain.ini
+	texmf-dist/metapost/base/mfplain.mp
+metapost.aarch64-linux:
+	bin/aarch64-linux/mfplain
+metapost.amd64-freebsd:
+	bin/amd64-freebsd/mfplain
+metapost.amd64-netbsd:
+	bin/amd64-netbsd/mfplain
+metapost.armhf-linux:
+	bin/armhf-linux/mfplain
+metapost.i386-freebsd:
+	bin/i386-freebsd/mfplain
+metapost.i386-linux:
+	bin/i386-linux/mfplain
+metapost.i386-netbsd:
+	bin/i386-netbsd/mfplain
+metapost.i386-solaris:
+	bin/i386-solaris/mfplain
+metapost.universal-darwin:
+	bin/universal-darwin/mfplain
+metapost.windows:
+	bin/windows/mfplain.exe
+metapost.x86_64-cygwin:
+	bin/x86_64-cygwin/mfplain
+metapost.x86_64-darwinlegacy:
+	bin/x86_64-darwinlegacy/mfplain
+metapost.x86_64-linux:
+	bin/x86_64-linux/mfplain
+metapost.x86_64-linuxmusl:
+	bin/x86_64-linuxmusl/mfplain
+metapost.x86_64-solaris:
+	bin/x86_64-solaris/mfplain
+mf2pt1:
+	texmf-dist/doc/support/mf2pt1/mf2pt1.pdf
+	texmf-dist/doc/support/mf2pt1/mf2pt1.texi
+	texmf-dist/doc/support/mf2pt1/ChangeLog
+	texmf-dist/doc/support/mf2pt1/README
+	texmf-dist/metapost/mf2pt1/mf2pt1.mp
+	texmf-dist/scripts/mf2pt1/mf2pt1.pl
+	texmf-dist/doc/info/mf2pt1.info
+mf2pt1.aarch64-linux:
+	bin/aarch64-linux/mf2pt1
+mf2pt1.amd64-freebsd:
+	bin/amd64-freebsd/mf2pt1
+mf2pt1.amd64-netbsd:
+	bin/amd64-netbsd/mf2pt1
+mf2pt1.armhf-linux:
+	bin/armhf-linux/mf2pt1
+mf2pt1.i386-freebsd:
+	bin/i386-freebsd/mf2pt1
+mf2pt1.i386-linux:
+	bin/i386-linux/mf2pt1
+mf2pt1.i386-netbsd:
+	bin/i386-netbsd/mf2pt1
+mf2pt1.i386-solaris:
+	bin/i386-solaris/mf2pt1
+mf2pt1.universal-darwin:
+	bin/universal-darwin/mf2pt1
+mf2pt1.windows:
+	bin/windows/mf2pt1.exe
+mf2pt1.x86_64-cygwin:
+	bin/x86_64-cygwin/mf2pt1
+mf2pt1.x86_64-darwinlegacy:
+	bin/x86_64-darwinlegacy/mf2pt1
+mf2pt1.x86_64-linux:
+	bin/x86_64-linux/mf2pt1
+mf2pt1.x86_64-linuxmusl:
+	bin/x86_64-linuxmusl/mf2pt1
+mf2pt1.x86_64-solaris:
+	bin/x86_64-solaris/mf2pt1
+mfb-oldstyle:
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-sup-ot1.tfm
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_q4fonx.enc
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-tosf-ts1.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-inf-t5.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-lf-ot1.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-lf-t1--base.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-inf-ly1.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-tosf-sc-ot1.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-inf-ly1.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-inf-t1--base.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-lf-sc-t5.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-sup-t5--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-tosf-sc-t1--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-tlf-ts1.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-inf-t5--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-dnom-t5--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-lf-t1--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-tlf-ly1--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-numr-ly1--base.tfm
+	texmf-dist/doc/fonts/mfb-oldstyle/mfb-oldstyle-doc.tex
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_wvbwpg.enc
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-tlf-t5--base.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Italic-sup-t1.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-inf-ot1.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-inf-t1.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-lf-ts1.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-tlf-ts1.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-osf-ts1--base.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-dnom-t1.vf
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-tlf-t5.vf
+	texmf-dist/fonts/map/dvips/mfb-oldstyle/MFBOldstyle.map
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Bold-numr-t1.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-lf-ly1.tfm
+	texmf-dist/tex/latex/mfb-oldstyle/T5MFBOldstyle-Sup.fd
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-inf-ly1--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-sup-t5--base.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Italic-sup-ly1.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-inf-ly1--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-tosf-t5--base.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-osf-t1.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-osf-sc-t5--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-inf-ly1--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-inf-t1--base.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Italic-tlf-ts1.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-sup-ot1.tfm
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_traljt.enc
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_cwrjrk.enc
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-tlf-sc-ot1--base.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-sup-t5.vf
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-numr-t1.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-numr-t5--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-inf-t1.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Bold-inf-ly1.vf
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_xx37di.enc
+	texmf-dist/tex/latex/mfb-oldstyle/T5MFBOldstyle-TOsF.fd
+	texmf-dist/tex/latex/mfb-oldstyle/OT1MFBOldstyle-OsF.fd
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_y2ngde.enc
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-dnom-t5.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-osf-t5.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-sup-t1.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-lf-ly1.tfm
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_xkajg4.enc
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-tosf-ts1.tfm
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_6mghgo.enc
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-dnom-ly1--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-tlf-t5--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-tosf-t1.tfm
+	texmf-dist/doc/fonts/mfb-oldstyle/README
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-tosf-ly1.vf
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_kosxnn.enc
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-osf-t5.tfm
+	texmf-dist/tex/latex/mfb-oldstyle/T1MFBOldstyle-Sup.fd
+	texmf-dist/tex/latex/mfb-oldstyle/T1MFBOldstyle-OsF.fd
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-osf-ts1.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-numr-t1.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Bold-dnom-ly1.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-inf-ot1.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-lf-t1.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Bold-numr-ly1.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-dnom-ly1--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-dnom-t5.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-dnom-ot1.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-tosf-t5.vf
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-lf-ly1.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-sup-ly1--base.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-sup-ly1.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-inf-t5.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Italic-dnom-ly1.vf
+	texmf-dist/tex/latex/mfb-oldstyle/LY1MFBOldstyle-Numr.fd
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_radqz3.enc
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-tosf-sc-t5.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-lf-ot1.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-sup-t1.tfm
+	texmf-dist/tex/latex/mfb-oldstyle/T5MFBOldstyle-OsF.fd
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-sup-t5.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-osf-ly1.vf
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_bgdhbr.enc
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-dnom-t1.tfm
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_kod5rh.enc
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-tlf-ot1.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Italic-lf-t5.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-sup-t1--base.tfm
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_s7hq75.enc
+	texmf-dist/tex/latex/mfb-oldstyle/T1MFBOldstyle-Inf.fd
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Italic-dnom-t1.vf
+	texmf-dist/tex/latex/mfb-oldstyle/T5MFBOldstyle-LF.fd
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-tosf-sc-ot1--base.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Bold-inf-t1.vf
+	texmf-dist/tex/latex/mfb-oldstyle/T1MFBOldstyle-LF.fd
+	texmf-dist/tex/latex/mfb-oldstyle/T1MFBOldstyle-TLF.fd
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-osf-ly1.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-lf-ly1--base.tfm
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_ikcbof.enc
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_e5y2zy.enc
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-numr-ly1.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-sup-ot1.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-lf-sc-t1.tfm
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_fy4cgk.enc
+	texmf-dist/tex/latex/mfb-oldstyle/LY1MFBOldstyle-OsF.fd
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Bold-sup-t1.vf
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_ahcimn.enc
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-tlf-t1.tfm
+	texmf-dist/tex/latex/mfb-oldstyle/LY1MFBOldstyle-TOsF.fd
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_xqrvjh.enc
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-inf-ot1.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-tlf-sc-t5.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-osf-sc-ly1.vf
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Italic-tlf-t1.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-tlf-ts1--base.tfm
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_yjlipp.enc
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-lf-t5--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-dnom-ot1.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-numr-ot1.tfm
+	texmf-dist/tex/latex/mfb-oldstyle/T5MFBOldstyle-Numr.fd
+	texmf-dist/tex/latex/mfb-oldstyle/TS1MFBOldstyle-OsF.fd
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_7q6l4s.enc
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-inf-t5.vf
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Italic-numr-t5.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-lf-t5--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-osf-sc-t1.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-tlf-ly1--base.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Bold-sup-t5.vf
+	texmf-dist/tex/latex/mfb-oldstyle/LY1MFBOldstyle-LF.fd
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-osf-t1--base.tfm
+	texmf-dist/tex/latex/mfb-oldstyle/mfb-oldstyle.sty
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-sup-t1.vf
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-numr-ly1.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-tlf-ly1.tfm
+	texmf-dist/tex/latex/mfb-oldstyle/TS1MFBOldstyle-TLF.fd
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_ztec7x.enc
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-lf-ly1.tfm
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_in623c.enc
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-sup-t5.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Italic-numr-ly1.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-dnom-ly1.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-lf-ly1--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-lf-t5.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-tlf-sc-t5.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-tosf-sc-t5--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-tosf-ts1--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-tosf-sc-t1.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-tosf-sc-ly1--base.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-lf-t5.vf
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-lf-sc-t1.vf
+	texmf-dist/tex/latex/mfb-oldstyle/TS1MFBOldstyle-TOsF.fd
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-tlf-ly1--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-numr-ot1.tfm
+	texmf-dist/tex/latex/mfb-oldstyle/LY1MFBOldstyle-Sup.fd
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-osf-sc-ly1.tfm
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_sbbrr6.enc
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-tlf-t5--base.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-tosf-sc-ly1.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-tosf-ly1.tfm
+	texmf-dist/tex/latex/mfb-oldstyle/OT1MFBOldstyle-LF.fd
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-sup-ly1.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-lf-ts1.tfm
+	texmf-dist/doc/fonts/mfb-oldstyle/mfb-oldstyle-doc.pdf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-dnom-ly1--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-lf-t5--base.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Italic-sup-t5.vf
+	texmf-dist/tex/latex/mfb-oldstyle/LY1MFBOldstyle-Inf.fd
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_cgi3xl.enc
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-inf-t5--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-dnom-t5--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-numr-t1--base.tfm
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_x5sf3h.enc
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-dnom-t5.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-tosf-t1--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-tlf-t5.tfm
+	texmf-dist/tex/latex/mfb-oldstyle/OT1MFBOldstyle-Dnom.fd
+	texmf-dist/tex/latex/mfb-oldstyle/OT1MFBOldstyle-Numr.fd
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-numr-ly1--base.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-numr-t5.vf
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_nduqlz.enc
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-tlf-t1--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-tlf-ts1--base.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Bold-lf-ts1.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-numr-t5.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-lf-sc-ot1.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-lf-sc-ly1--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-numr-t5--base.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-tlf-t1.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-tlf-ts1--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-inf-ly1.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-lf-t5.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-dnom-t1.tfm
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_jaulpu.enc
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Bold-tlf-t5.vf
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Italic-lf-t1.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-inf-t1.tfm
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_rxfd27.enc
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_oyw33c.enc
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-osf-sc-t5.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-osf-sc-ly1--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-lf-ts1--base.tfm
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_qmdrba.enc
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-lf-ts1.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-numr-ly1.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-tosf-ly1--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-lf-t1--base.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Italic-inf-ly1.vf
+	texmf-dist/fonts/opentype/public/mfb-oldstyle/MFBOldstyle-Regular.otf
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Bold-lf-t1.vf
+	texmf-dist/tex/latex/mfb-oldstyle/OT1MFBOldstyle-TOsF.fd
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Bold-lf-ly1.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-osf-t1.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-lf-t1.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Bold-tlf-ts1.vf
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_uyp43f.enc
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_777sfz.enc
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-lf-sc-ly1.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Bold-sup-ly1.vf
+	texmf-dist/tex/latex/mfb-oldstyle/T1MFBOldstyle-TOsF.fd
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-inf-ly1.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-tlf-sc-t1--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-tlf-sc-ot1.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-tosf-t5.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Bold-lf-t5.vf
+	texmf-dist/tex/latex/mfb-oldstyle/T1MFBOldstyle-Numr.fd
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-lf-ts1.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-numr-t1--base.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Bold-numr-t5.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-numr-t1--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-tlf-sc-ly1--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-tlf-sc-t1.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-dnom-ly1.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-osf-t5--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-osf-sc-t1--base.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Bold-inf-t5.vf
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Bold-tlf-ly1.vf
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Italic-dnom-t5.vf
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Bold-dnom-t1.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-dnom-ot1.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-tosf-ot1.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Italic-inf-t1.vf
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_73nks5.enc
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-numr-t1.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Italic-tlf-ly1.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-numr-ly1--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-lf-t1.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-osf-sc-t1.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-tlf-t1.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-tlf-ts1.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-tlf-ly1.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Italic-inf-t5.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-tlf-t5.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-tlf-t1--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-lf-sc-t1--base.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-tlf-sc-t1.vf
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-inf-t1.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-lf-sc-t5--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-lf-ts1--base.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Italic-lf-ts1.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-dnom-t5.tfm
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_nrcrlb.enc
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-lf-t1.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-tlf-sc-t5--base.tfm
+	texmf-dist/fonts/type1/public/mfb-oldstyle/MFBOldstyle-Bold.pfb
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-numr-t5.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-tosf-sc-t1.vf
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_y57hi6.enc
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-tosf-t1.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-lf-sc-ot1.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-sup-ly1--base.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-tlf-sc-ot1.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-numr-ot1.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-lf-ly1--base.tfm
+	texmf-dist/tex/latex/mfb-oldstyle/TS1MFBOldstyle-LF.fd
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-lf-sc-t5.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Bold-tlf-t1.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-numr-t5--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-tosf-sc-ly1.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-dnom-ly1.tfm
+	texmf-dist/tex/latex/mfb-oldstyle/T5MFBOldstyle-TLF.fd
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-lf-ot1.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-osf-ts1.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-tlf-ly1.tfm
+	texmf-dist/fonts/type1/public/mfb-oldstyle/MFBOldstyle-Italic.pfb
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-numr-ly1.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-lf-t5.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-osf-ot1.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Italic-tlf-t5.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-sup-ly1.tfm
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_hi6bgi.enc
+	texmf-dist/fonts/type1/public/mfb-oldstyle/MFBOldstyle-Regular.pfb
+	texmf-dist/tex/latex/mfb-oldstyle/OT1MFBOldstyle-Sup.fd
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-dnom-t1--base.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Italic-lf-ly1.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-tlf-t1--base.tfm
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_7nlkbe.enc
+	texmf-dist/tex/latex/mfb-oldstyle/T5MFBOldstyle-Dnom.fd
+	texmf-dist/tex/latex/mfb-oldstyle/T1MFBOldstyle-Dnom.fd
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-dnom-ly1.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-sup-t1--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-osf-ly1--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-sup-ly1.tfm
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_ybcvk5.enc
+	texmf-dist/doc/fonts/mfb-oldstyle/MFBOldStyle-CharacterMap.pdf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-dnom-t1--base.tfm
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_2k4lec.enc
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-lf-sc-ot1--base.tfm
+	texmf-dist/tex/latex/mfb-oldstyle/LY1MFBOldstyle-Dnom.fd
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-inf-t5.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-sup-t1.tfm
+	texmf-dist/tex/latex/mfb-oldstyle/T5MFBOldstyle-Inf.fd
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_5lrov3.enc
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-numr-t1.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-sup-t1--base.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-lf-sc-ly1.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-osf-sc-ot1--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-tosf-sc-t5.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-sup-ly1--base.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-tlf-ly1.vf
+	texmf-dist/fonts/opentype/public/mfb-oldstyle/MFBOldstyle-Italic.otf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-osf-sc-t5.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-tlf-ot1.tfm
+	texmf-dist/tex/latex/mfb-oldstyle/OT1MFBOldstyle-TLF.fd
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-tlf-sc-ly1.vf
+	texmf-dist/fonts/opentype/public/mfb-oldstyle/MFBOldstyle-Bold.otf
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-tosf-sc-ot1.vf
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Bold-dnom-t5.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-inf-t1--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-osf-sc-ot1.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-numr-t5.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-lf-ts1--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-tlf-t1.tfm
+	texmf-dist/tex/latex/mfb-oldstyle/OT1MFBOldstyle-Inf.fd
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-dnom-t1.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-tlf-t5.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-dnom-t5--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-tlf-sc-ly1.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-osf-sc-ot1.vf
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-sup-t5--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-dnom-t1--base.tfm
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Italic-inf-t5--base.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Regular-tlf-ts1.vf
+	texmf-dist/tex/latex/mfb-oldstyle/LY1MFBOldstyle-TLF.fd
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Bold-sup-t5.tfm
+	texmf-dist/fonts/enc/dvips/mfb-oldstyle/a_2r5ytu.enc
+	texmf-dist/fonts/tfm/public/mfb-oldstyle/MFBOldstyle-Regular-tlf-ot1.tfm
+	texmf-dist/fonts/vf/public/mfb-oldstyle/MFBOldstyle-Italic-numr-t1.vf
+	texmf-dist/doc/fonts/mfb-oldstyle/COPYING
+mfirstuc:
+	texmf-dist/source/latex/mfirstuc/mfirstuc.dtx
+	texmf-dist/doc/latex/mfirstuc/mfirstuc-code.pdf
+	texmf-dist/doc/latex/mfirstuc/mfirstuc-manual.html
+	texmf-dist/doc/latex/mfirstuc/sample-mfirstuc.tex
+	texmf-dist/doc/latex/mfirstuc/CHANGES
+	texmf-dist/tex/latex/mfirstuc/mfirstuc.sty
+	texmf-dist/tex/latex/mfirstuc/mfirstuc-english.sty
+	texmf-dist/scripts/mfirstuc/mfirstuc.l2h
+	texmf-dist/doc/latex/mfirstuc/README
+	texmf-dist/doc/latex/mfirstuc/mfirstuc-manual.pdf
+	texmf-dist/source/latex/mfirstuc/mfirstuc.ins
+	texmf-dist/tex/latex/mfirstuc/mfirstuc-2021-10-15.sty
+	texmf-dist/doc/latex/mfirstuc/sample-mfirstuc.pdf
+	texmf-dist/doc/latex/mfirstuc/mfirstuc-manual.tex
+mflogo:
+	texmf-dist/doc/latex/mflogo/README
+	texmf-dist/doc/latex/mflogo/Makefile
+	texmf-dist/fonts/tfm/public/mflogo/logosl8.tfm
+	texmf-dist/doc/latex/mflogo/mflogo.pdf
+	texmf-dist/fonts/source/public/mflogo/logosl8.mf
+	texmf-dist/source/latex/mflogo/mflogo.dtx
+	texmf-dist/tex/latex/mflogo/ulogo.fd
+	texmf-dist/tex/latex/mflogo/mflogo.sty
+	texmf-dist/source/latex/mflogo/mflogo.ins
+	texmf-dist/doc/latex/mflogo/CATALOGUE
+mflogo-font:
+	texmf-dist/fonts/afm/hoekwater/mflogo-font/logosl9.afm
+	texmf-dist/doc/fonts/mflogo-font/README
+	texmf-dist/fonts/afm/hoekwater/mflogo-font/logosl10.afm
+	texmf-dist/fonts/type1/hoekwater/mflogo-font/logosl10.pfb
+	texmf-dist/fonts/afm/hoekwater/mflogo-font/logo8.afm
+	texmf-dist/fonts/type1/hoekwater/mflogo-font/logosl8.pfb
+	texmf-dist/fonts/type1/hoekwater/mflogo-font/logod10.pfb
+	texmf-dist/fonts/afm/hoekwater/mflogo-font/logobf10.afm
+	texmf-dist/fonts/afm/hoekwater/mflogo-font/logo9.afm
+	texmf-dist/fonts/map/dvips/mflogo-font/mflogo.map
+	texmf-dist/fonts/afm/hoekwater/mflogo-font/logosl8.afm
+	texmf-dist/fonts/type1/hoekwater/mflogo-font/logobf10.pfb
+	texmf-dist/fonts/afm/hoekwater/mflogo-font/logod10.afm
+	texmf-dist/fonts/type1/hoekwater/mflogo-font/logo10.pfb
+	texmf-dist/fonts/type1/hoekwater/mflogo-font/logosl9.pfb
+	texmf-dist/fonts/type1/hoekwater/mflogo-font/logo9.pfb
+	texmf-dist/fonts/afm/hoekwater/mflogo-font/logo10.afm
+	texmf-dist/fonts/type1/hoekwater/mflogo-font/logo8.pfb
+mflua:
+	texmf-dist/metafont/mflua/mfluamodes.mf
+	texmf-dist/scripts/mflua/mflua.lua
+	texmf-dist/doc/man/man1/mflua.1
+	texmf-dist/scripts/mflua/end_program.lua
+	texmf-dist/metafont/mflua/mfluaplain.mf
+	texmf-dist/metafont/mflua/mfluajit.ini
+	texmf-dist/metafont/mflua/mflua.ini
+	texmf-dist/scripts/mflua/mflua_ttx_backend.lua
+	texmf-dist/scripts/mflua/mflua_svg_backend.lua
+	texmf-dist/doc/man/man1/mflua.man1.pdf
+mflua.aarch64-linux:
+	bin/aarch64-linux/mflua-nowin
+	bin/aarch64-linux/mfluajit-nowin
+	bin/aarch64-linux/mfluajit
+	bin/aarch64-linux/mflua
+mflua.amd64-freebsd:
+	bin/amd64-freebsd/mflua
+	bin/amd64-freebsd/mflua-nowin
+	bin/amd64-freebsd/mfluajit
+	bin/amd64-freebsd/mfluajit-nowin
+mflua.amd64-netbsd:
+	bin/amd64-netbsd/mfluajit-nowin
+	bin/amd64-netbsd/mflua
+	bin/amd64-netbsd/mfluajit
+	bin/amd64-netbsd/mflua-nowin
+mflua.armhf-linux:
+	bin/armhf-linux/mflua-nowin
+	bin/armhf-linux/mflua
+	bin/armhf-linux/mfluajit
+	bin/armhf-linux/mfluajit-nowin
+mflua.i386-freebsd:
+	bin/i386-freebsd/mfluajit-nowin
+	bin/i386-freebsd/mflua-nowin
+	bin/i386-freebsd/mfluajit
+	bin/i386-freebsd/mflua
+mflua.i386-linux:
+	bin/i386-linux/mfluajit
+	bin/i386-linux/mflua
+	bin/i386-linux/mflua-nowin
+	bin/i386-linux/mfluajit-nowin
+mflua.i386-netbsd:
+	bin/i386-netbsd/mflua-nowin
+	bin/i386-netbsd/mfluajit
+	bin/i386-netbsd/mflua
+	bin/i386-netbsd/mfluajit-nowin
+mflua.i386-solaris:
+	bin/i386-solaris/mflua-nowin
+	bin/i386-solaris/mflua
+mflua.universal-darwin:
+	bin/universal-darwin/mflua-nowin
+	bin/universal-darwin/mfluajit-nowin
+	bin/universal-darwin/mfluajit
+	bin/universal-darwin/mflua
+mflua.windows:
+	bin/windows/mfluajit.exe
+	bin/windows/mflua.exe
+	bin/windows/mflua-nowin.exe
+	bin/windows/mfluajit-nowin.exe
+mflua.x86_64-cygwin:
+	bin/x86_64-cygwin/mfluajit-nowin
+	bin/x86_64-cygwin/mfluajit.exe
+	bin/x86_64-cygwin/mflua.exe
+	bin/x86_64-cygwin/mflua-nowin
+mflua.x86_64-darwinlegacy:
+	bin/x86_64-darwinlegacy/mflua
+	bin/x86_64-darwinlegacy/mfluajit-nowin
+	bin/x86_64-darwinlegacy/mfluajit
+	bin/x86_64-darwinlegacy/mflua-nowin
+mflua.x86_64-linux:
+	bin/x86_64-linux/mflua-nowin
+	bin/x86_64-linux/mfluajit-nowin
+	bin/x86_64-linux/mflua
+	bin/x86_64-linux/mfluajit
+mflua.x86_64-linuxmusl:
+	bin/x86_64-linuxmusl/mfluajit
+	bin/x86_64-linuxmusl/mflua
+	bin/x86_64-linuxmusl/mflua-nowin
+	bin/x86_64-linuxmusl/mfluajit-nowin
+mflua.x86_64-solaris:
+	bin/x86_64-solaris/mflua-nowin
+	bin/x86_64-solaris/mflua
+mfnfss:
+	texmf-dist/source/latex/mfnfss/pandora.ins
+	texmf-dist/doc/latex/mfnfss/oldgerm.pdf
+	texmf-dist/doc/latex/mfnfss/changes.txt
+	texmf-dist/tex/latex/mfnfss/uyswab.fd
+	texmf-dist/tex/latex/mfnfss/ot1panr.fd
+	texmf-dist/tex/latex/mfnfss/oldgerm.sty
+	texmf-dist/tex/latex/mfnfss/uygoth.fd
+	texmf-dist/source/latex/mfnfss/oldgerm.dtx
+	texmf-dist/doc/latex/mfnfss/pandora.pdf
+	texmf-dist/source/latex/mfnfss/pandora.dtx
+	texmf-dist/tex/latex/mfnfss/ot1pss.fd
+	texmf-dist/source/latex/mfnfss/oldgerm.ins
+	texmf-dist/doc/latex/mfnfss/manifest.txt
+	texmf-dist/tex/latex/mfnfss/pandora.sty
+	texmf-dist/tex/latex/mfnfss/uyfrak.fd
+	texmf-dist/doc/latex/mfnfss/README.md
+	texmf-dist/tex/latex/mfnfss/uyinit.fd
+mfpic:
+	texmf-dist/doc/generic/mfpic/examples/data.dat
+	texmf-dist/doc/generic/mfpic/mfpcard.pdf
+	texmf-dist/doc/generic/mfpic/mfpguide.pdf
+	texmf-dist/source/generic/mfpic/mfpic.dtx
+	texmf-dist/source/generic/mfpic/mfpic.ins
+	texmf-dist/tex/generic/mfpic/mfpicdef.tex
+	texmf-dist/doc/generic/mfpic/README
+	texmf-dist/doc/generic/mfpic/mfpic-doc.tex
+	texmf-dist/doc/generic/mfpic/mfpic-doc.pdf
+	texmf-dist/tex/generic/mfpic/mfpic.tex
+	texmf-dist/tex/generic/mfpic/mfpic.sty
+	texmf-dist/doc/generic/mfpic/mfpdoc.sty
+	texmf-dist/metafont/mfpic/grafbase.mf
+	texmf-dist/doc/generic/mfpic/coil.mps
+	texmf-dist/doc/generic/mfpic/changes.txt
+	texmf-dist/doc/generic/mfpic/mfpcard.tex
+	texmf-dist/doc/generic/mfpic/lcheadings.ist
+	texmf-dist/doc/generic/mfpic/examples/lapictures.tex
+	texmf-dist/doc/generic/mfpic/mfpguide.tex
+	texmf-dist/doc/generic/mfpic/examples/forfun.tex
+	texmf-dist/source/generic/mfpic/grafbase.dtx
+	texmf-dist/metapost/mfpic/dvipsnam.mp
+	texmf-dist/doc/generic/mfpic/install.txt
+	texmf-dist/metapost/mfpic/grafbase.mp
+	texmf-dist/doc/generic/mfpic/examples/pictures.tex
+mfpic4ode:
+	texmf-dist/tex/latex/mfpic4ode/mfpic4ode.sty
+	texmf-dist/source/latex/mfpic4ode/mfpic4ode.ins
+	texmf-dist/doc/latex/mfpic4ode/mfpic4ode.pdf
+	texmf-dist/doc/latex/mfpic4ode/demo/demo-plain.pdf
+	texmf-dist/doc/latex/mfpic4ode/demo/demo.tex
+	texmf-dist/tex/latex/mfpic4ode/mfpic4ode.tex
+	texmf-dist/source/latex/mfpic4ode/mfpic4ode.dtx
+	texmf-dist/doc/latex/mfpic4ode/demo/demo.pdf
+	texmf-dist/doc/latex/mfpic4ode/README
+	texmf-dist/doc/latex/mfpic4ode/demo/demo-plain.tex
+mftinc:
+	texmf-dist/source/latex/mftinc/mftinc.dtx
+	texmf-dist/source/latex/mftinc/mftinc.ins
+	texmf-dist/tex/latex/mftinc/mftinc.sty
+	texmf-dist/doc/latex/mftinc/README
+	texmf-dist/doc/latex/mftinc/mftinc.pdf
+mfware:
+	texmf-dist/mft/base/mplain.mft
+	texmf-dist/mft/base/cmbase.mft
+	texmf-dist/mft/base/plain.mft
+	texmf-dist/mft/base/README
+	texmf-dist/doc/man/man1/mft.man1.pdf
+	texmf-dist/doc/man/man1/mft.1
+mfware.aarch64-linux:
+	bin/aarch64-linux/mft
+mfware.amd64-freebsd:
+	bin/amd64-freebsd/mft
+mfware.amd64-netbsd:
+	bin/amd64-netbsd/mft
+mfware.armhf-linux:
+	bin/armhf-linux/mft
+mfware.i386-freebsd:
+	bin/i386-freebsd/mft
+mfware.i386-linux:
+	bin/i386-linux/mft
+mfware.i386-netbsd:
+	bin/i386-netbsd/mft
+mfware.i386-solaris:
+	bin/i386-solaris/mft
+mfware.universal-darwin:
+	bin/universal-darwin/mft
+mfware.windows:
+	bin/windows/mft.exe
+mfware.x86_64-cygwin:
+	bin/x86_64-cygwin/mft.exe
+mfware.x86_64-darwinlegacy:
+	bin/x86_64-darwinlegacy/mft
+mfware.x86_64-linux:
+	bin/x86_64-linux/mft
+mfware.x86_64-linuxmusl:
+	bin/x86_64-linuxmusl/mft
+mfware.x86_64-solaris:
+	bin/x86_64-solaris/mft
+minifp:
+	texmf-dist/tex/generic/minifp/mfpextra.tex
+montex:
+	texmf-dist/doc/latex/montex/mfinput/bithe/testfont.sh
+	texmf-dist/doc/latex/montex/mfinput/bithe/testfont.input
+tex4ht:
+	texmf-dist/tex4ht/ht-fonts/unicode/mflogo/logo.htf
+	texmf-dist/tex/generic/tex4ht/mfpic.4ht
