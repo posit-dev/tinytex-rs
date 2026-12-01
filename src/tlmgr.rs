@@ -227,6 +227,19 @@ fn repository_named(stdout: &str, stderr: &str) -> Option<String> {
     })
 }
 
+/// The problem a failed `tlmgr search` leaves: no package named, cause
+/// [`InstallCause::SearchFailed`], and the command's status, stderr, and
+/// repository. `None` for an error that is not a failed command.
+pub(crate) fn search_problem(e: &TlmgrError) -> Option<InstallProblem> {
+    let TlmgrError::Command { code, stderr, .. } = e else {
+        return None;
+    };
+    let mut p = InstallProblem::new(Vec::new(), InstallCause::SearchFailed, *code, stderr);
+    p.repository = repository_named("", stderr);
+    p.frozen_year = frozen_year(stderr);
+    Some(p)
+}
+
 /// The year of the frozen-repository banner in `stderr`.
 fn frozen_year(stderr: &str) -> Option<u32> {
     stderr
@@ -990,14 +1003,17 @@ impl Tlmgr<'_> {
     }
 
     /// The packages a LaTeX log asks for (R `parse_packages`): file searches
-    /// run through `tlmgr search`; a search that fails is skipped, so the
-    /// caller still sees the other packages. Only an interruption is an error.
+    /// run through `tlmgr search`. A search that fails is skipped while
+    /// another finds a package, so the caller still sees those; when none
+    /// finds one, the first failure is the error (`TexLiveTooOld` before any
+    /// other). An interruption is always an error.
     pub fn packages_for_log(
         &self,
         log: &str,
         missfont: Option<&str>,
     ) -> Result<Vec<String>, TlmgrError> {
         let mut pkgs: Vec<String> = Vec::new();
+        let mut failure: Option<TlmgrError> = None;
         for term in missing_packages(log, missfont) {
             match self.search_file(&term) {
                 Ok(found) => {
@@ -1008,10 +1024,18 @@ impl Tlmgr<'_> {
                     }
                 }
                 Err(TlmgrError::Interrupted) => return Err(TlmgrError::Interrupted),
-                Err(_) => {}
+                Err(e) => {
+                    let too_old = matches!(e, TlmgrError::TexLiveTooOld { .. });
+                    if failure.is_none() || too_old {
+                        failure = Some(e);
+                    }
+                }
             }
         }
-        Ok(pkgs)
+        match failure {
+            Some(e) if pkgs.is_empty() => Err(e),
+            _ => Ok(pkgs),
+        }
     }
 
     /// [`Tlmgr::packages_for_log`] then [`Tlmgr::install`] (R `parse_install`).

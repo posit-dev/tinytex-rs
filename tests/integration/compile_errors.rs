@@ -461,3 +461,175 @@ fn a_package_install_message_adds_the_advice_and_the_failed_updates() {
         )
     );
 }
+
+// ---------- search failures (robustness plan, Phase 3) ----------
+
+#[test]
+fn a_search_with_the_year_text_is_texlive_too_old_not_no_match() {
+    let d = doc();
+    let x = tex(&model(&[], &["pgfplots"], &[]));
+    x.on("pdflatex", &[], vec![fails(&missing_sty("pgfplots"))]);
+    x.reply(
+        "tlmgr",
+        &["search"],
+        super::tlmgr_model::fixture("search-older-remote"),
+    );
+    match run(
+        "er-search-old",
+        &d,
+        &CompileRequest::new().auto_install(true),
+        &x,
+    )
+    .unwrap_err()
+    {
+        CompileError::PackageInstall { reason, source, .. } => {
+            assert_eq!(reason, InstallFailure::TexLiveTooOld);
+            assert!(
+                matches!(
+                    source,
+                    TlmgrError::TexLiveTooOld {
+                        local: 2025,
+                        remote: 2026
+                    }
+                ),
+                "{source:?}"
+            );
+        }
+        other => panic!("{other:?}"),
+    }
+    assert_eq!(x.count("tlmgr install"), 0);
+}
+
+#[test]
+fn a_search_that_fails_otherwise_is_search_failed_with_its_stderr() {
+    let d = doc();
+    let x = tex(&model(&[], &["pgfplots"], &[]));
+    x.on("pdflatex", &[], vec![fails(&missing_sty("pgfplots"))]);
+    x.reply(
+        "tlmgr",
+        &["search"],
+        super::tlmgr_model::fixture("download-unreachable"),
+    );
+    let err = run(
+        "er-search-fail",
+        &d,
+        &CompileRequest::new().auto_install(true),
+        &x,
+    )
+    .unwrap_err();
+    let text = err.to_string();
+    match err {
+        CompileError::PackageInstall {
+            reason,
+            source,
+            packages,
+            problems,
+            ..
+        } => {
+            assert_eq!(reason, InstallFailure::SearchFailed);
+            assert!(matches!(source, TlmgrError::Command { .. }), "{source:?}");
+            assert!(packages.is_empty(), "{packages:?}");
+            assert_eq!(problems.len(), 1, "{problems:?}");
+            assert_eq!(problems[0].cause, tinytex::InstallCause::SearchFailed);
+            assert!(
+                problems[0].stderr.contains("could not get texlive.tlpdb"),
+                "{}",
+                problems[0].stderr
+            );
+            assert_eq!(
+                problems[0].repository.as_deref(),
+                Some("http://127.0.0.1:9/tlnet")
+            );
+        }
+        other => panic!("{other:?}"),
+    }
+    assert!(text.contains("could not get texlive.tlpdb"), "{text}");
+    assert_eq!(x.count("tlmgr install"), 0);
+}
+
+#[test]
+fn a_search_that_finds_nothing_is_still_no_match() {
+    let d = doc();
+    let x = tex(&model(&[], &[], &[]));
+    x.on("pdflatex", &[], vec![fails(&missing_sty("nopkg"))]);
+    x.reply(
+        "tlmgr",
+        &["search"],
+        super::tlmgr_model::fixture("search-empty"),
+    );
+    match run(
+        "er-search-empty",
+        &d,
+        &CompileRequest::new().auto_install(true),
+        &x,
+    )
+    .unwrap_err()
+    {
+        CompileError::PackageInstall { reason, .. } => assert_eq!(reason, InstallFailure::NoMatch),
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn a_partial_search_result_is_installed_when_another_search_fails() {
+    let d = doc();
+    let m = model(&[], &["pgfplots"], &[]);
+    let x = tex(&m);
+    let two = format!("{}{}", missing_sty("pgfplots"), missing_sty("brokensearch"));
+    x.on("pdflatex", &[], vec![fails(&two), ok(CLEAN_LOG)]);
+    search_answer(&x, "pgfplots.sty", "pgfplots");
+    x.reply(
+        "tlmgr",
+        &["search", "--file", "--global", "/brokensearch.sty"],
+        super::tlmgr_model::fixture("download-unreachable"),
+    );
+    let c = run(
+        "er-search-partial",
+        &d,
+        &CompileRequest::new().auto_install(true),
+        &x,
+    )
+    .unwrap();
+    assert_eq!(c.installed_packages, ["pgfplots"]);
+}
+
+#[test]
+fn a_tool_search_with_the_year_text_is_texlive_too_old_not_a_missing_tool() {
+    let d = doc();
+    let x = tex(&model(&[], &[], &[]));
+    x.reply(
+        "pdflatex",
+        &[],
+        ok_with(
+            CLEAN_LOG,
+            &[(
+                "doc.aux",
+                "\\citation{a}\n\\bibstyle{plain}\n\\bibdata{refs}\n",
+            )],
+        ),
+    );
+    x.reply(
+        "bibtex",
+        &[],
+        Reply::ok().fails(std::io::ErrorKind::NotFound),
+    );
+    x.reply(
+        "tlmgr",
+        &["search"],
+        super::tlmgr_model::fixture("search-older-remote"),
+    );
+    match run(
+        "er-tool-old",
+        &d,
+        &CompileRequest::new().auto_install(true),
+        &x,
+    )
+    .unwrap_err()
+    {
+        CompileError::PackageInstall { reason, .. } => {
+            assert_eq!(reason, InstallFailure::TexLiveTooOld)
+        }
+        other => panic!("{other:?}"),
+    }
+    assert_eq!(x.count("tlmgr install"), 0);
+}
