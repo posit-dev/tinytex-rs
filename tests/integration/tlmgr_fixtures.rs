@@ -100,6 +100,51 @@ fn a_search_that_finds_nothing_is_an_empty_list() {
     assert!(found.is_empty());
 }
 
+/// Runs `search_file` for `term` against the captured reply `name`.
+fn search_replying(name: &str, term: &str) -> Vec<String> {
+    let d = dist(&format!("fixture-{name}"));
+    let m = model(&[], &[], &[]);
+    m.raw("search", fixture(name));
+    let x = fake(&m);
+    let cfg = Config::default();
+    Tlmgr::new(&d, &cfg, &x, &NullObserver)
+        .search_file(&SearchTerm::File(term.to_owned()))
+        .unwrap()
+}
+
+#[test]
+fn a_file_in_two_packages_returns_both_in_tlmgrs_order() {
+    // Real reply: `latex` and the development tree `latex-base-dev` both ship
+    // `ot1cmr.fd`.
+    assert_eq!(
+        search_replying("search-ot1cmr", "/ot1cmr.fd"),
+        ["latex", "latex-base-dev"]
+    );
+}
+
+#[test]
+fn platform_suffixed_package_names_collapse_to_the_package() {
+    // Real reply: `kpathsea.aarch64-linux:` ... `kpathsea.x86_64-solaris:`, one
+    // per platform, each with its own `bin/<platform>/kpsewhich`.
+    let reply = String::from_utf8(fixture_bytes("search-kpsewhich", "stdout")).unwrap();
+    assert!(reply.contains("kpathsea.universal-darwin:"));
+    assert_eq!(
+        search_replying("search-kpsewhich", "/kpsewhich"),
+        ["kpathsea"]
+    );
+}
+
+#[test]
+fn a_term_that_is_a_substring_of_many_paths_matches_only_the_end() {
+    // Real reply for `/mf`: 790 lines, including `tlpkg/tlpsrc/mfnfss.tlpsrc`
+    // and `babel-mfe.ini`, which contain `/mf` or `mf` but do not end with it.
+    // Only `bin/<platform>/mf` does, in `metafont`.
+    let reply = String::from_utf8(fixture_bytes("search-mf", "stdout")).unwrap();
+    assert!(reply.contains("\ttlpkg/tlpsrc/mfnfss.tlpsrc"));
+    assert!(reply.contains("\ttexmf-dist/tex/generic/babel/locale/mfe/babel-mfe.ini"));
+    assert_eq!(search_replying("search-mf", "/mf"), ["metafont"]);
+}
+
 #[test]
 fn fixtures_are_not_subject_to_line_ending_conversion() {
     // Tests compare fixtures byte for byte, so a Windows checkout must not

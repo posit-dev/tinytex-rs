@@ -1,0 +1,5 @@
+tlmgr: package repository https://ftp.math.utah.edu/pub/tex/historic/systems/texlive/2025/tlnet-final (not verified: valid signature with expired key)
+latex:
+	texmf-dist/tex/latex/base/ot1cmr.fd
+latex-base-dev:
+	texmf-dist/tex/latex-dev/base/ot1cmr.fd

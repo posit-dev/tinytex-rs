@@ -1,0 +1,34 @@
+tlmgr: package repository https://ftp.math.utah.edu/pub/tex/historic/systems/texlive/2025/tlnet-final (not verified: valid signature with expired key)
+kpathsea:
+	texmf-dist/doc/man/man1/kpsewhich.1
+	texmf-dist/doc/man/man1/kpsewhich.man1.pdf
+kpathsea.aarch64-linux:
+	bin/aarch64-linux/kpsewhich
+kpathsea.amd64-freebsd:
+	bin/amd64-freebsd/kpsewhich
+kpathsea.amd64-netbsd:
+	bin/amd64-netbsd/kpsewhich
+kpathsea.armhf-linux:
+	bin/armhf-linux/kpsewhich
+kpathsea.i386-freebsd:
+	bin/i386-freebsd/kpsewhich
+kpathsea.i386-linux:
+	bin/i386-linux/kpsewhich
+kpathsea.i386-netbsd:
+	bin/i386-netbsd/kpsewhich
+kpathsea.i386-solaris:
+	bin/i386-solaris/kpsewhich
+kpathsea.universal-darwin:
+	bin/universal-darwin/kpsewhich
+kpathsea.windows:
+	bin/windows/kpsewhich.exe
+kpathsea.x86_64-cygwin:
+	bin/x86_64-cygwin/kpsewhich.exe
+kpathsea.x86_64-darwinlegacy:
+	bin/x86_64-darwinlegacy/kpsewhich
+kpathsea.x86_64-linux:
+	bin/x86_64-linux/kpsewhich
+kpathsea.x86_64-linuxmusl:
+	bin/x86_64-linuxmusl/kpsewhich
+kpathsea.x86_64-solaris:
+	bin/x86_64-solaris/kpsewhich
