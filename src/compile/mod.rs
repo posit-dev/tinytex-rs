@@ -593,10 +593,11 @@ impl Compiler {
         }
     }
 
-    /// [`detect::find`], then [`Compiler::new`].
-    pub fn auto(cfg: Config) -> Self {
-        let dist = detect::find(&cfg);
-        Self::new(dist, cfg)
+    /// [`detect::find`], then [`Compiler::new`]. An invalid explicit
+    /// setting is an error, never a fall-back to another TeX.
+    pub fn auto(cfg: Config) -> Result<Self, detect::DetectError> {
+        let dist = detect::find(&cfg)?;
+        Ok(Self::new(dist, cfg))
     }
 
     /// Behave as on Windows (or not) whatever the host is, so a test on one

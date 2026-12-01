@@ -12,6 +12,16 @@ the `tinytex` command-line binary (`cli` feature): `compile`, `detect`,
 
 ### Changed
 
+- `detect::find`, `find_with`, and `find_tinytex` return `Result<Option<Distribution>,
+  DetectError>`, and `Compiler::auto` returns `Result<Compiler, DetectError>`. An explicit
+  setting that names no usable TeX, `Config::install_dir` (from `TINYTEX_DIR` or set by code)
+  without `bin/*/tlmgr` or a `Config::tlmgr_path` that is missing or not executable, is
+  `DetectError::InvalidSetting`, naming the setting and the path, where before detection
+  fell through to the `tlmgr` on `PATH` or reported no installation. An install directory
+  that exists but cannot be read is `DetectError::Unreadable` with its path. An empty
+  `TINYTEX_DIR` is still unset. The CLI's `detect`, `tlmgr`, and `compile` report the first
+  with code `invalid_setting` and the second with `io`, both exit 3. This breaks callers of
+  the four functions.
 - `Tlmgr::is_installed` returns `Result<bool, TlmgrError>`. A package `tlmgr` does not
   know is still `Ok(false)`; a real failure of `tlmgr info` is now the error, where before
   it counted as "not installed". This breaks callers of `is_installed`.

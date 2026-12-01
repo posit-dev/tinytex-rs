@@ -61,7 +61,7 @@ pub fn host(
     let found: Option<Distribution> = name.map(dist);
     let mut h = Host::system();
     h.env = Arc::new(|_| None);
-    h.detect = Arc::new(move |_| found.clone());
+    h.detect = Arc::new(move |_| Ok(found.clone()));
     h.writable = Arc::new(move |_| writable);
     let x = Arc::clone(x);
     let asked = Arc::clone(asked);

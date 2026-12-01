@@ -283,6 +283,40 @@ fn detect_finding_nothing_exits_3() {
     assert_error_object(&ran, "no_tex_installation");
 }
 
+/// `detect`, `tlmgr`, and `compile` with an `--install-dir` that holds no
+/// TeX, through the real `detect::find`: each reports the setting and exits
+/// 3, and none falls back to a TeX on `PATH`.
+#[test]
+fn an_invalid_install_dir_exits_3_with_invalid_setting() {
+    let tmp = tempfile::TempDir::new().unwrap();
+    let missing = tmp.path().join("missing");
+    let d = doc();
+    let x = Arc::new(FakeTex::new());
+    let asked = Arc::new(Mutex::new(None));
+    let mut h = host(&x, None, false, &asked);
+    h.detect = tinytex::cli::Host::system().detect;
+    let dir = missing.to_str().unwrap();
+    for args in [
+        vec!["detect", "--json", "--install-dir", dir],
+        vec!["tlmgr", "version", "--json", "--install-dir", dir],
+        vec![
+            "compile",
+            "--json",
+            "--install-dir",
+            dir,
+            d.tex.to_str().unwrap(),
+        ],
+    ] {
+        let ran = run_on(&h, &x, &asked, os(&args));
+        assert_eq!(ran.code, 3, "{args:?}: {}{}", ran.out, ran.err);
+        assert_error_object(&ran, "invalid_setting");
+        let message = ran.json()["message"].as_str().unwrap().to_owned();
+        assert!(message.contains("TINYTEX_DIR"), "{message}");
+        assert!(message.contains(dir), "{message}");
+    }
+    assert!(x.calls().is_empty(), "nothing ran: {:?}", x.calls());
+}
+
 #[test]
 fn tlmgr_without_an_installation_exits_3() {
     let ran = run(None, &["tlmgr", "version", "--json"]);

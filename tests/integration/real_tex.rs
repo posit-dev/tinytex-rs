@@ -30,6 +30,7 @@ fn required() -> bool {
 /// The distribution, or `None` after printing why the test skips.
 fn distribution(test: &str, tools: &[&str]) -> Option<Distribution> {
     let usable = tinytex::detect::find(&Config::default())
+        .expect("detection")
         .filter(|d| tools.iter().all(|t| d.bin_dir.join(t).exists()));
     if usable.is_none() {
         assert!(

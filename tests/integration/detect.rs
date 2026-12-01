@@ -8,7 +8,7 @@ use std::process::Output;
 use std::sync::Mutex;
 
 use tempfile::TempDir;
-use tinytex::detect::{HostEnv, HostOs, default_install_dir_for, find_with};
+use tinytex::detect::{DetectError, HostEnv, HostOs, Setting, default_install_dir_for, find_with};
 use tinytex::test_support::exit_status;
 use tinytex::{CommandSpec, Config, Distribution, Exec, Kind, Prefer};
 
@@ -172,13 +172,25 @@ fn find_tinytex_is_filesystem_only_and_locates_the_bin_dir() {
     let root = tmp.path().join("TinyTeX");
     let bin = fake_install(&root);
     std::fs::create_dir_all(root.join("tlpkg")).unwrap();
-    let d = tinytex::detect::find_tinytex(&cfg_dir(&root)).expect("found");
+    let d = tinytex::detect::find_tinytex(&cfg_dir(&root))
+        .unwrap()
+        .expect("found");
     assert_eq!(d.bin_dir, bin);
     assert_eq!(d.tlmgr, bin.join(tlmgr_name()));
     assert_eq!(d.root.as_deref(), Some(root.as_path()));
     assert_eq!(d.kind, Kind::TinyTeX);
-    // No tlmgr, no distribution.
-    assert!(tinytex::detect::find_tinytex(&cfg_dir(&tmp.path().join("nothing"))).is_none());
+    // An explicit directory with no tlmgr is an error, not "no distribution".
+    let nothing = tmp.path().join("nothing");
+    let e = tinytex::detect::find_tinytex(&cfg_dir(&nothing)).unwrap_err();
+    assert_invalid_install_dir(&e, &nothing);
+    // With no explicit directory and none in the default place, nothing.
+    let mut h = host(HostOs::Linux);
+    h.home = Some(tmp.path().join("home"));
+    assert!(
+        tinytex::detect::find_tinytex_for(&Config::default(), &h)
+            .unwrap()
+            .is_none()
+    );
 }
 
 #[test]
@@ -189,17 +201,153 @@ fn find_with_prefer_tinytex_takes_the_tinytex_dir_then_path() {
     let sys = tmp.path().join("sys");
     let sys_bin = fake_install(&sys);
     let path = std::env::join_paths([&sys_bin]).unwrap();
+    // The home `/home/u` holds no TinyTeX.
     let h = host(HostOs::Linux);
 
     let mut c = cfg_dir(&tt);
     c.prefer = Prefer::TinyTeX;
-    assert_eq!(find_with(&c, &h, Some(&path), &[]).unwrap().bin_dir, tt_bin);
+    assert_eq!(
+        find_with(&c, &h, Some(&path), &[])
+            .unwrap()
+            .unwrap()
+            .bin_dir,
+        tt_bin
+    );
 
-    // TinyTeX dir absent: falls back to tlmgr on PATH, a plain TeX Live.
-    let c2 = cfg_dir(&tmp.path().join("absent"));
-    let d = find_with(&c2, &h, Some(&path), &[]).unwrap();
+    // No TinyTeX in the default place: falls back to tlmgr on PATH, a plain
+    // TeX Live.
+    let d = find_with(&Config::default(), &h, Some(&path), &[])
+        .unwrap()
+        .unwrap();
     assert_eq!(d.bin_dir, sys_bin);
     assert_eq!(d.kind, Kind::TexLive);
+}
+
+// ---- explicit but invalid settings ----
+
+fn assert_invalid_install_dir(e: &DetectError, dir: &Path) {
+    match e {
+        DetectError::InvalidSetting { setting, path, .. } => {
+            assert_eq!(*setting, Setting::InstallDir);
+            assert_eq!(path, dir);
+        }
+        other => panic!("expected InvalidSetting, got {other:?}"),
+    }
+    let text = e.to_string();
+    assert!(text.contains("TINYTEX_DIR"), "{text}");
+    assert!(text.contains(&dir.display().to_string()), "{text}");
+}
+
+#[test]
+fn an_explicit_install_dir_without_tlmgr_is_an_error_not_a_path_fallback() {
+    let tmp = TempDir::new().unwrap();
+    let sys_bin = fake_install(&tmp.path().join("sys"));
+    let path = std::env::join_paths([&sys_bin]).unwrap();
+    // Missing, empty, and holding a `bin` with no tlmgr: all three, from
+    // `TINYTEX_DIR` and set by code, under both preferences.
+    let missing = tmp.path().join("missing");
+    let empty = tmp.path().join("empty");
+    std::fs::create_dir_all(&empty).unwrap();
+    let no_tlmgr = tmp.path().join("no-tlmgr");
+    std::fs::create_dir_all(no_tlmgr.join("bin").join("x86_64-linux")).unwrap();
+    for dir in [&missing, &empty, &no_tlmgr] {
+        let from_env = Config::from_env_with(|n| (n == "TINYTEX_DIR").then(|| dir.into()));
+        for mut c in [from_env, cfg_dir(dir)] {
+            for prefer in [Prefer::TinyTeX, Prefer::System] {
+                c.prefer = prefer;
+                let e = find_with(&c, &host(HostOs::Linux), Some(&path), &[]).unwrap_err();
+                assert_invalid_install_dir(&e, dir);
+            }
+        }
+    }
+}
+
+#[test]
+fn an_empty_tinytex_dir_is_unset() {
+    let c = Config::from_env_with(|n| (n == "TINYTEX_DIR").then(OsString::new));
+    assert_eq!(c.install_dir, None);
+    let tmp = TempDir::new().unwrap();
+    let sys_bin = fake_install(&tmp.path().join("sys"));
+    let path = std::env::join_paths([&sys_bin]).unwrap();
+    let d = find_with(&c, &host(HostOs::Linux), Some(&path), &[])
+        .unwrap()
+        .unwrap();
+    assert_eq!(d.bin_dir, sys_bin);
+}
+
+#[test]
+fn a_tlmgr_path_that_is_missing_or_not_executable_is_an_error() {
+    let tmp = TempDir::new().unwrap();
+    let sys_bin = fake_install(&tmp.path().join("sys"));
+    let path = std::env::join_paths([&sys_bin]).unwrap();
+    let plain = tmp.path().join("plain").join(tlmgr_name());
+    std::fs::create_dir_all(plain.parent().unwrap()).unwrap();
+    std::fs::write(&plain, "").unwrap();
+    let mut cases = vec![tmp.path().join("missing").join(tlmgr_name())];
+    // Only unix has an execute bit to leave off.
+    if cfg!(unix) {
+        cases.push(plain);
+    }
+    for t in cases {
+        let mut c = Config::default();
+        c.tlmgr_path = Some(t.clone());
+        let e = find_with(&c, &host(HostOs::Linux), Some(&path), &[]).unwrap_err();
+        match &e {
+            DetectError::InvalidSetting { setting, path, .. } => {
+                assert_eq!(*setting, Setting::TlmgrPath);
+                assert_eq!(path, &t);
+            }
+            other => panic!("expected InvalidSetting, got {other:?}"),
+        }
+        let text = e.to_string();
+        assert!(text.contains("tlmgr"), "{text}");
+        assert!(text.contains(&t.display().to_string()), "{text}");
+    }
+}
+
+/// `chmod 000` stops nothing for uid 0, so the test skips there.
+#[cfg(unix)]
+fn running_as_root() -> bool {
+    std::process::Command::new("id")
+        .arg("-u")
+        .output()
+        .is_ok_and(|o| String::from_utf8_lossy(&o.stdout).trim() == "0")
+}
+
+#[cfg(unix)]
+#[test]
+fn an_unreadable_install_directory_is_reported_with_its_path() {
+    use std::os::unix::fs::PermissionsExt;
+    if running_as_root() {
+        eprintln!("skipped: running as root");
+        return;
+    }
+    let tmp = TempDir::new().unwrap();
+    let home = tmp.path().join("home");
+    let tt = home.join(".TinyTeX");
+    fake_install(&tt);
+    let bin = tt.join("bin");
+    std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o000)).unwrap();
+    let mut h = host(HostOs::Linux);
+    h.home = Some(home);
+    let sys_bin = fake_install(&tmp.path().join("sys"));
+    let path = std::env::join_paths([&sys_bin]).unwrap();
+    // The default place and an explicit one alike.
+    let results = [
+        find_with(&Config::default(), &h, Some(&path), &[]),
+        find_with(&cfg_dir(&tt), &h, Some(&path), &[]),
+    ];
+    std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();
+    for r in results {
+        let e = r.unwrap_err();
+        match &e {
+            DetectError::Unreadable { path, .. } => assert_eq!(path, &bin),
+            other => panic!("expected Unreadable, got {other:?}"),
+        }
+        let text = e.to_string();
+        assert!(text.contains(&bin.display().to_string()), "{text}");
+        assert!(!text.contains("no TeX installation found"), "{text}");
+    }
 }
 
 #[test]
@@ -212,10 +360,14 @@ fn find_with_prefer_system_takes_path_first() {
     let path = std::env::join_paths([&sys_bin]).unwrap();
     let mut c = cfg_dir(&tt);
     c.prefer = Prefer::System;
-    let d = find_with(&c, &host(HostOs::Linux), Some(&path), &[]).unwrap();
+    let d = find_with(&c, &host(HostOs::Linux), Some(&path), &[])
+        .unwrap()
+        .unwrap();
     assert_eq!(d.bin_dir, sys_bin);
     // With nothing on PATH it still falls back to the TinyTeX directory.
-    let d = find_with(&c, &host(HostOs::Linux), None, &[]).unwrap();
+    let d = find_with(&c, &host(HostOs::Linux), None, &[])
+        .unwrap()
+        .unwrap();
     assert_eq!(d.root.as_deref(), Some(tt.as_path()));
 }
 
@@ -227,13 +379,13 @@ fn find_with_checks_extra_directories_after_path() {
     let t = texbin.join(tlmgr_name());
     std::fs::write(&t, "").unwrap();
     make_executable(&t);
-    let c = cfg_dir(&tmp.path().join("absent"));
     let d = find_with(
-        &c,
+        &Config::default(),
         &host(HostOs::MacOs),
         None,
         std::slice::from_ref(&texbin),
     )
+    .unwrap()
     .unwrap();
     assert_eq!(d.bin_dir, texbin);
     assert_eq!(d.root, None, "a system texbin has no discoverable root");

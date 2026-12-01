@@ -8,6 +8,7 @@
 
 use std::ffi::{OsStr, OsString};
 use std::fs;
+use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
@@ -29,6 +30,51 @@ static TINYTEX_CNF: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"\W\.?TinyTeX\W").expect("valid regex"));
 static PLAIN_ASCII: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^[!-~]+$").expect("valid regex"));
+
+/// A setting that names where the TeX is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum Setting {
+    /// [`Config::install_dir`], from `TINYTEX_DIR` or set by code.
+    InstallDir,
+    /// [`Config::tlmgr_path`].
+    TlmgrPath,
+}
+
+impl std::fmt::Display for Setting {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Setting::InstallDir => "the TinyTeX directory (`TINYTEX_DIR`, `--install-dir`)",
+            Setting::TlmgrPath => "the `tlmgr` path (`--tlmgr-path`)",
+        })
+    }
+}
+
+/// Why [`find`] could not decide where the TeX is.
+///
+/// Finding no TeX at all is `Ok(None)`, not an error.
+#[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
+pub enum DetectError {
+    /// A setting names a place that holds no usable TeX. Detection does not
+    /// fall back to another TeX, which would run something the user did not
+    /// choose.
+    #[error("{setting} is `{}`, but {problem}", path.display())]
+    InvalidSetting {
+        setting: Setting,
+        path: PathBuf,
+        /// What is wrong with it, as words.
+        problem: String,
+    },
+    /// An install directory exists but cannot be read.
+    #[error("cannot read the TeX installation directory `{}`: {source}", path.display())]
+    Unreadable {
+        path: PathBuf,
+        #[source]
+        source: io::Error,
+    },
+}
 
 /// What kind of TeX Live install this is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -170,26 +216,56 @@ fn is_executable(p: &Path) -> bool {
 }
 
 /// The first `<dir>/bin/<arch>` that holds an executable `tlmgr`.
-fn find_in_install_dir(dir: &Path) -> Option<Distribution> {
-    let mut bins: Vec<PathBuf> = fs::read_dir(dir.join("bin"))
-        .ok()?
+///
+/// A missing `<dir>` or `<dir>/bin` is `Ok(None)`; one that exists but cannot
+/// be read is [`DetectError::Unreadable`].
+fn find_in_install_dir(dir: &Path) -> Result<Option<Distribution>, DetectError> {
+    let bin = dir.join("bin");
+    let entries = match fs::read_dir(&bin) {
+        Ok(entries) => entries,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
+        // `bin` is a file, or a component of the path is: nothing to read.
+        Err(_) if !bin.is_dir() => return Ok(None),
+        Err(source) => return Err(DetectError::Unreadable { path: bin, source }),
+    };
+    let mut bins: Vec<PathBuf> = entries
         .filter_map(|e| e.ok().map(|e| e.path()))
         .filter(|p| p.is_dir())
         .collect();
     bins.sort();
-    bins.into_iter()
+    Ok(bins
+        .into_iter()
         .find(|b| is_executable(&b.join(tlmgr_file_name())))
-        .map(Distribution::from_bin_dir)
+        .map(Distribution::from_bin_dir))
 }
 
 /// Looks for TinyTeX in its install directory. Filesystem only: it runs on
 /// every render, so it spawns nothing and reads no `PATH`.
-pub fn find_tinytex(cfg: &Config) -> Option<Distribution> {
+pub fn find_tinytex(cfg: &Config) -> Result<Option<Distribution>, DetectError> {
     find_tinytex_for(cfg, &HostEnv::current())
 }
 
-fn find_tinytex_for(cfg: &Config, host: &HostEnv) -> Option<Distribution> {
-    find_in_install_dir(&default_install_dir_for(cfg, host)?)
+/// [`find_tinytex`] over injected host facts.
+///
+/// An explicit [`Config::install_dir`] that holds no `bin/*/tlmgr` is
+/// [`DetectError::InvalidSetting`]; the default place holding none is
+/// `Ok(None)`.
+pub fn find_tinytex_for(cfg: &Config, host: &HostEnv) -> Result<Option<Distribution>, DetectError> {
+    let Some(dir) = default_install_dir_for(cfg, host) else {
+        return Ok(None);
+    };
+    match find_in_install_dir(&dir)? {
+        Some(d) => Ok(Some(d)),
+        None if cfg.install_dir.is_some() => Err(DetectError::InvalidSetting {
+            setting: Setting::InstallDir,
+            problem: format!(
+                "it holds no `{}`",
+                Path::new("bin").join("*").join(tlmgr_file_name()).display()
+            ),
+            path: dir,
+        }),
+        None => Ok(None),
+    }
 }
 
 fn find_on_path(path: Option<&OsStr>, extra: &[PathBuf]) -> Option<Distribution> {
@@ -208,7 +284,12 @@ fn find_on_path(path: Option<&OsStr>, extra: &[PathBuf]) -> Option<Distribution>
 /// `latex-tinytex: false` runs bare commands from `PATH` only; the fallback is
 /// this crate's addition, so a machine with just TinyTeX still compiles.)
 /// `Config::tlmgr_path`, when set, wins over both.
-pub fn find(cfg: &Config) -> Option<Distribution> {
+///
+/// An explicit setting that names no usable TeX ([`Config::tlmgr_path`], or
+/// [`Config::install_dir`] however it was set) is
+/// [`DetectError::InvalidSetting`] under either preference, never a
+/// fall-back to another TeX. Finding nothing at all is `Ok(None)`.
+pub fn find(cfg: &Config) -> Result<Option<Distribution>, DetectError> {
     let host = HostEnv::current();
     let path = std::env::var_os("PATH");
     let extra: &[PathBuf] = if host.os == HostOs::MacOs {
@@ -225,16 +306,35 @@ pub fn find_with(
     host: &HostEnv,
     path: Option<&OsStr>,
     extra: &[PathBuf],
-) -> Option<Distribution> {
-    if let Some(t) = cfg.tlmgr_path.as_deref().filter(|t| is_executable(t))
-        && let Some(bin) = t.parent()
-    {
-        return Some(Distribution::from_bin_dir(bin.to_path_buf()));
+) -> Result<Option<Distribution>, DetectError> {
+    if let Some(t) = cfg.tlmgr_path.as_deref() {
+        let invalid = |problem: &str| DetectError::InvalidSetting {
+            setting: Setting::TlmgrPath,
+            path: t.to_path_buf(),
+            problem: problem.to_owned(),
+        };
+        if !t.is_file() {
+            return Err(invalid("no such file"));
+        }
+        if !is_executable(t) {
+            return Err(invalid("it is not executable"));
+        }
+        let bin = t.parent().ok_or_else(|| invalid("it has no directory"))?;
+        return Ok(Some(Distribution::from_bin_dir(bin.to_path_buf())));
     }
-    match cfg.prefer {
-        Prefer::TinyTeX => find_tinytex_for(cfg, host).or_else(|| find_on_path(path, extra)),
-        Prefer::System => find_on_path(path, extra).or_else(|| find_tinytex_for(cfg, host)),
-    }
+    Ok(match cfg.prefer {
+        Prefer::TinyTeX => find_tinytex_for(cfg, host)?.or_else(|| find_on_path(path, extra)),
+        Prefer::System => match find_on_path(path, extra) {
+            // An explicit install directory is still checked, so a bad one
+            // is reported even when `PATH` has a TeX.
+            Some(d) if cfg.install_dir.is_some() => {
+                find_tinytex_for(cfg, host)?;
+                Some(d)
+            }
+            Some(d) => Some(d),
+            None => find_tinytex_for(cfg, host)?,
+        },
+    })
 }
 
 impl Distribution {
