@@ -127,6 +127,17 @@ fn synthetic(args: &[&str], message: String) -> TlmgrError {
     }
 }
 
+/// Why an install left every package missing: one `packages: cause` clause
+/// per problem.
+fn nothing_installed(out: &InstallOutcome) -> String {
+    let why: Vec<String> = if out.problems.is_empty() {
+        vec![out.failed.join(", ")]
+    } else {
+        out.problems.iter().map(ToString::to_string).collect()
+    };
+    format!("nothing was installed: {}", why.join("; "))
+}
+
 /// `\citation`, `\bibdata` and `\bibstyle` all present (`containsBiblioData`,
 /// `pdf.ts:589-593` at `v1.12.3`; R `require_bibtex`).
 fn aux_wants_bibtex(aux: &str) -> bool {
@@ -532,6 +543,16 @@ impl<'a> Session<'a> {
             });
         }
         match self.attempt(&pkgs)? {
+            // The update-and-retry already ran inside `install`: when nothing
+            // landed, rerunning the engine cannot help (decided 2026-11-24).
+            Attempt::Ran(out) if out.installed.is_empty() && !out.failed.is_empty() => {
+                Err(CompileError::PackageInstall {
+                    reason: InstallFailure::InstallFailed,
+                    source: TlmgrError::Failed {
+                        message: nothing_installed(&out),
+                    },
+                })
+            }
             Attempt::Ran(_) => Ok(()),
             Attempt::Skipped => Err(CompileError::PackageInstall {
                 reason: InstallFailure::InstallFailed,

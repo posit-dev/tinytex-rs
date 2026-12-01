@@ -39,6 +39,11 @@ the `tinytex` command-line binary (`cli` feature): `compile`, `detect`,
 
 ### Fixed
 
+- A compile whose package install, after the `update --self` retry, left every package
+  missing now fails at once with `PackageInstall` and the cause of each package, in place of
+  rerunning the engine and reporting that it "still asks for" them. The engine is rerun when
+  at least one package landed. Hyphenation and module installs keep rerunning. A new error,
+  `TlmgrError::Failed` (`tlmgr.failed`), carries a failure that is not one process failing.
 - `Tlmgr::install` no longer accepts exit status 255 as a success. It is Perl's `die`, as
   when `tlmgr` itself must be updated first; the install now retries after `update --self`
   as for any other failure, and the cause of that text is `InstallCause::TlmgrOutdated`.
