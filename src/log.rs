@@ -110,6 +110,8 @@ pub enum InstallFailure {
     InstallFailed,
     /// The local TeX Live is older than the remote repository.
     TexLiveTooOld,
+    /// `tlmgr search` failed, so no package could be chosen.
+    SearchFailed,
 }
 
 impl std::fmt::Display for InstallFailure {
@@ -118,6 +120,7 @@ impl std::fmt::Display for InstallFailure {
             InstallFailure::NoMatch => "no matching package",
             InstallFailure::InstallFailed => "package install failed",
             InstallFailure::TexLiveTooOld => "TeX Live too old",
+            InstallFailure::SearchFailed => "package search failed",
         })
     }
 }

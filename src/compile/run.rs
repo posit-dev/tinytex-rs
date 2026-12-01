@@ -329,8 +329,7 @@ impl<'a> Session<'a> {
         });
         let mut pkgs = match tlmgr.search_file(&SearchTerm::File(format!("/{tool}"))) {
             Ok(found) => found,
-            Err(_) if self.x.interrupted() => return Err(CompileError::Cancelled),
-            Err(_) => Vec::new(),
+            Err(e) => return Err(self.search_error(e)),
         };
         if pkgs.is_empty() {
             pkgs.push(package_for_command(tool));
@@ -511,7 +510,27 @@ impl<'a> Session<'a> {
         };
         tlmgr
             .packages_for_log(text, missfont)
-            .map_err(|_| CompileError::Cancelled)
+            .map_err(|e| self.search_error(e))
+    }
+
+    /// The compile error for a failed `tlmgr search`: cancelled when the
+    /// operation was interrupted, `TexLiveTooOld` for the year text, and
+    /// otherwise `SearchFailed` with the search's stderr as its one problem.
+    fn search_error(&self, e: TlmgrError) -> CompileError {
+        if matches!(e, TlmgrError::Interrupted) || self.x.interrupted() {
+            return CompileError::Cancelled;
+        }
+        let reason = match e {
+            TlmgrError::TexLiveTooOld { .. } => InstallFailure::TexLiveTooOld,
+            _ => InstallFailure::SearchFailed,
+        };
+        CompileError::PackageInstall {
+            reason,
+            problems: crate::tlmgr::search_problem(&e).into_iter().collect(),
+            source: e,
+            packages: Vec::new(),
+            update_warnings: Vec::new(),
+        }
     }
 
     /// Installs what a failed run asks for, so the caller can run again.

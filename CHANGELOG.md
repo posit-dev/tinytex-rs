@@ -57,6 +57,14 @@ the `tinytex` command-line binary (`cli` feature): `compile`, `detect`,
 
 ### Fixed
 
+- A failed `tlmgr search` is no longer reported as "no matching package". When no search
+  for a log's missing files finds a package, `Tlmgr::packages_for_log` returns the first
+  search error (the year mismatch before any other), and the compile fails with
+  `PackageInstall` and reason `TexLiveTooOld`, or the new reason `SearchFailed` with the
+  search's stderr as its one problem; before, the error was dropped, and the compile's
+  mapping turned any search error into `Cancelled`. A search that finds packages while
+  another fails still installs what it found. An on-demand tool install whose search fails
+  reports the same error in place of a missing tool.
 - The message of `TlmgrError::Command` now includes a bounded excerpt of the command's
   stderr on the lines after its first, so a failed `tlmgr` call says why. The message of
   `CompileError::PackageInstall` prints its reason as words (`no matching package`), not
