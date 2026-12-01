@@ -28,17 +28,26 @@ use super::{
     OnBibFailure, Recover, ToolFault, ToolKind,
 };
 
+/// The host facts a compile reads, injectable for tests.
+pub(super) struct Platform {
+    /// Build commands in their Windows forms.
+    pub windows: bool,
+    /// Reads inherited environment variables.
+    pub env: super::EnvLookup,
+}
+
 pub(super) fn compile(
     dist: Option<&Distribution>,
     cfg: &Config,
-    windows: bool,
+    platform: Platform,
     tex: &Path,
     req: &CompileRequest,
     x: &dyn Exec,
     o: &dyn Observer,
 ) -> Result<Compiled, CompileError> {
     let mut s = Session::new(dist, cfg, tex, req, x, o)?;
-    s.windows = windows;
+    s.windows = platform.windows;
+    s.env = platform.env;
     let result = match (req.driver, req.engine) {
         (Driver::Builtin, Engine::Tectonic) => s.tectonic(),
         (Driver::Builtin, _) => s.builtin(),
@@ -85,6 +94,8 @@ struct Session<'a> {
     last_attempt: Vec<String>,
     diag: Diagnostics,
     windows: bool,
+    /// Reads inherited environment variables.
+    env: super::EnvLookup,
     /// The auxiliary files that existed before the run (after the stale log
     /// and output were removed); `None` until the run starts, so a request
     /// rejected up front touches nothing.
@@ -174,6 +185,25 @@ fn nothing_installed(out: &InstallOutcome) -> String {
         out.problems.iter().map(ToString::to_string).collect()
     };
     format!("nothing was installed: {}", why.join("; "))
+}
+
+/// A kpathsea search-path value (`TEXINPUTS`, `BSTINPUTS`): each of `paths`
+/// followed by `;`, then the `inherited` value unchanged. With nothing
+/// inherited (unset or empty) the value ends in `;`, an empty entry, which
+/// kpathsea fills with its default places. An inherited value decides that
+/// itself: one with no empty entry left the defaults out on purpose, and
+/// still does. kpathsea takes `;` as a separator on every platform (and `:`
+/// as well on unix), so the two can be mixed.
+pub(crate) fn input_path_var(paths: &[PathBuf], inherited: Option<&std::ffi::OsStr>) -> OsString {
+    let mut value = OsString::new();
+    for p in paths {
+        value.push(p);
+        value.push(";");
+    }
+    if let Some(rest) = inherited {
+        value.push(rest);
+    }
+    value
 }
 
 /// Whether `name` is an engine (the TeX engines and `latexmk`) or an
@@ -292,6 +322,7 @@ impl<'a> Session<'a> {
             last_attempt: Vec::new(),
             diag: Diagnostics::default(),
             windows: cfg!(windows),
+            env: |name| std::env::var_os(name),
             before: None,
         })
     }
@@ -318,7 +349,8 @@ impl<'a> Session<'a> {
     /// A command for `name`: `override_path` first (a path that does not
     /// exist is `EngineNotFound`, never a fall-through), then the
     /// distribution's `bin_dir`, then the bare name for `PATH` (which has
-    /// `bin_dir` in front). `input_paths` become `TEXINPUTS` and `BSTINPUTS`.
+    /// `bin_dir` in front). `input_paths` become `TEXINPUTS` and `BSTINPUTS`, in
+    /// front of any inherited value ([`input_path_var`]).
     fn tool(
         &self,
         name: &str,
@@ -345,13 +377,11 @@ impl<'a> Session<'a> {
         }
         spec.cwd = Some(self.dir.clone());
         if !self.req.input_paths.is_empty() {
-            let mut value = OsString::new();
-            for p in &self.req.input_paths {
-                value.push(p);
-                value.push(";");
+            for var in ["TEXINPUTS", "BSTINPUTS"] {
+                let inherited = (self.env)(var);
+                let value = input_path_var(&self.req.input_paths, inherited.as_deref());
+                spec.env.push((var.into(), value));
             }
-            spec.env.push(("TEXINPUTS".into(), value.clone()));
-            spec.env.push(("BSTINPUTS".into(), value));
         }
         Ok(spec)
     }
