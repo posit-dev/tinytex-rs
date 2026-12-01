@@ -92,7 +92,7 @@ fn a_poisoned_lock_is_recovered() {
 }
 
 #[test]
-fn the_too_old_flag_is_shared_by_threads_and_never_reset() {
+fn the_too_old_flag_is_shared_by_threads_while_the_tree_is_unchanged() {
     let cfg = Config::default();
     let d = dist("lock-tooold");
     let x1 = FakeTex::new();

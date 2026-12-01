@@ -18,7 +18,7 @@ use crate::ErrorCode;
 pub use crate::detect::TlVersion;
 use crate::detect::{Distribution, parse_tl_version};
 use crate::exec::{CommandSpec, Event, Exec, Observer};
-use crate::lock::{Entry, InstallGuard};
+use crate::lock::{Entry, Flags, InstallGuard, TlpdbStamp};
 use crate::log::{SearchTerm, missing_packages};
 
 /// What [`Tlmgr::install`] did, per package.
@@ -803,6 +803,39 @@ impl Tlmgr<'_> {
         self.dist.command_for(name, self.windows, path.as_deref())
     }
 
+    /// The modification time and size of `<root>/tlpkg/texlive.tlpdb`.
+    fn tlpdb_stamp(&self) -> Option<TlpdbStamp> {
+        let meta = fs::metadata(self.dist.tlpkg_dir()?.join("texlive.tlpdb")).ok()?;
+        Some((meta.modified().ok()?, meta.len()))
+    }
+
+    /// The distribution's flags, cleared first when `texlive.tlpdb` changed
+    /// since they were written: another process, or a reinstall, changed the
+    /// tree, so an earlier update or year check no longer holds.
+    fn flags(&self) -> Flags {
+        let now = self.tlpdb_stamp();
+        let mut out = Flags::default();
+        self.entry.update_flags(|f| {
+            if f.tlpdb.is_some() && f.tlpdb != now {
+                *f = Flags {
+                    tlpdb: now,
+                    ..Flags::default()
+                };
+            }
+            out = *f;
+        });
+        out
+    }
+
+    /// Changes the flags and records the `texlive.tlpdb` they describe.
+    fn set_flags(&self, change: impl FnOnce(&mut Flags)) {
+        let now = self.tlpdb_stamp();
+        self.entry.update_flags(|f| {
+            change(f);
+            f.tlpdb = now;
+        });
+    }
+
     /// Whether `tlmgr` skips its own writability check for this
     /// configuration: in user mode and in a dry run (`check_on_writable` in
     /// `tlmgr.pl`). Getopt::Long takes one or two dashes, and `-n` is
@@ -862,6 +895,11 @@ impl Tlmgr<'_> {
     /// `interrupted()` is tested first and wins.
     fn exec(&self, spec: &CommandSpec) -> Result<Output, TlmgrError> {
         let result = self.x.run(spec);
+        if spec.changes_installation {
+            // Our own change to the tree is not a reason to forget the flags.
+            let now = self.tlpdb_stamp();
+            self.entry.update_flags(|f| f.tlpdb = now);
+        }
         let failed = !matches!(&result, Ok(out) if out.status.success());
         if (failed || spec.changes_installation) && self.x.interrupted() {
             return Err(TlmgrError::Interrupted);
@@ -904,7 +942,7 @@ impl Tlmgr<'_> {
         let years = TOO_OLD
             .captures(text)
             .and_then(|c| Some((c[1].parse::<u32>().ok()?, c[2].parse::<u32>().ok()?)))?;
-        self.entry.update_flags(|f| f.too_old = Some(years));
+        self.set_flags(|f| f.too_old = Some(years));
         Some(years)
     }
 
@@ -924,6 +962,18 @@ impl Tlmgr<'_> {
     ///
     /// A [`SearchTerm::Package`] names its package already and runs nothing.
     pub fn search_file(&self, term: &SearchTerm) -> Result<Vec<String>, TlmgrError> {
+        // `search --global` rewrites `tlpkg/texlive.tlpdb.main.*`, so it runs
+        // under the lock like any other change to the tree.
+        let guard = self.lock()?;
+        self.search_file_locked(&guard, term)
+    }
+
+    /// [`Tlmgr::search_file`] under a lock already held.
+    fn search_file_locked(
+        &self,
+        _guard: &InstallGuard<'_>,
+        term: &SearchTerm,
+    ) -> Result<Vec<String>, TlmgrError> {
         self.emit(Event::Searching { term: term.clone() });
         let result = self.search_file_quietly(term);
         if let Err(e) = &result
@@ -991,6 +1041,20 @@ impl Tlmgr<'_> {
         fields: &[&str],
         only_installed: bool,
     ) -> Result<InfoReply, TlmgrError> {
+        // Not while an install changes what it reports.
+        let guard = self.lock()?;
+        self.info_locked(&guard, pkgs, fields, only_installed)
+    }
+
+    /// [`Tlmgr::info`] under a lock already held: `std`'s mutex is not
+    /// re-entrant, so `install` calls this, never `info`.
+    fn info_locked(
+        &self,
+        _guard: &InstallGuard<'_>,
+        pkgs: &[String],
+        fields: &[&str],
+        only_installed: bool,
+    ) -> Result<InfoReply, TlmgrError> {
         let mut args = strings(&["info", "--list"]);
         if only_installed {
             args.push("--only-installed".to_owned());
@@ -1049,12 +1113,16 @@ impl Tlmgr<'_> {
     }
 
     /// The installed ones among `pkgs` (R `check_installed`).
-    fn installed_among(&self, pkgs: &[String]) -> Result<BTreeSet<String>, TlmgrError> {
+    fn installed_among(
+        &self,
+        guard: &InstallGuard<'_>,
+        pkgs: &[String],
+    ) -> Result<BTreeSet<String>, TlmgrError> {
         if pkgs.is_empty() {
             return Ok(BTreeSet::new());
         }
         Ok(self
-            .info(pkgs, &["name"], true)?
+            .info_locked(guard, pkgs, &["name"], true)?
             .rows
             .into_iter()
             .filter_map(|row| row.into_iter().next())
@@ -1064,7 +1132,10 @@ impl Tlmgr<'_> {
     /// Whether `pkg` is installed. A package `tlmgr` does not know is not
     /// installed; any other failure to find out is the error.
     pub fn is_installed(&self, pkg: &str) -> Result<bool, TlmgrError> {
-        Ok(self.installed_among(&[pkg.to_owned()])?.contains(pkg))
+        let guard = self.lock()?;
+        Ok(self
+            .installed_among(&guard, &[pkg.to_owned()])?
+            .contains(pkg))
     }
 
     /// The packages a LaTeX log asks for (R `parse_packages`): file searches
@@ -1151,7 +1222,7 @@ impl Tlmgr<'_> {
 
         let mut out = InstallOutcome::default();
         // Under the lock: another thread may have installed these already.
-        let before = self.installed_among(pkgs)?;
+        let before = self.installed_among(guard, pkgs)?;
         let (present, missing): (Vec<String>, Vec<String>) =
             pkgs.iter().cloned().partition(|p| before.contains(p));
         out.already_present = present;
@@ -1175,7 +1246,7 @@ impl Tlmgr<'_> {
         // With the year text, the retry's `update --self` cannot help; the
         // recorded flag makes it skip.
         self.note_too_old(&last.stderr);
-        let mut now = self.installed_among(pkgs)?;
+        let mut now = self.installed_among(guard, pkgs)?;
         self.announce(&before, &now);
 
         let incomplete = |now: &BTreeSet<String>| pkgs.iter().any(|p| !now.contains(p));
@@ -1189,7 +1260,7 @@ impl Tlmgr<'_> {
             };
             if self.update_for_install(guard, &retry, false, &mut out)? {
                 last = self.install_command(pkgs)?;
-                let after = self.installed_among(pkgs)?;
+                let after = self.installed_among(guard, pkgs)?;
                 self.announce(&now, &after);
                 now = after;
             }
@@ -1217,7 +1288,7 @@ impl Tlmgr<'_> {
             });
         }
         if !out.failed.is_empty()
-            && let Some((local, remote)) = self.entry.flags().too_old
+            && let Some((local, remote)) = self.flags().too_old
         {
             return Err(TlmgrError::TexLiveTooOld { local, remote });
         }
@@ -1299,7 +1370,7 @@ impl Tlmgr<'_> {
         if self.cfg.tlmgr_update == TlmgrUpdate::Never {
             return Ok(UpdateOutcome::Skipped);
         }
-        let flags = self.entry.flags();
+        let flags = self.flags();
         if let Some((local, remote)) = flags.too_old {
             return Ok(UpdateOutcome::TexLiveTooOld { local, remote });
         }
@@ -1317,7 +1388,10 @@ impl Tlmgr<'_> {
 
         let spec = self.tlmgr_spec(&args, true);
         let out = self.exec(&spec)?;
-        self.entry.update_flags(|f| f.update_done = true);
+        // Only a successful update counts: a failed one runs again next time.
+        if out.status.success() {
+            self.set_flags(|f| f.update_done = true);
+        }
 
         let text = format!(
             "{}\n{}",
@@ -1467,8 +1541,13 @@ impl Tlmgr<'_> {
     /// Points `tlmgr` at `url` (`tlmgr option repository`).
     pub fn set_repository(&self, url: &str) -> Result<(), TlmgrError> {
         let _guard = self.lock()?;
-        self.checked(&strings(&["option", "repository", url]), true)
-            .map(drop)
+        self.checked(&strings(&["option", "repository", url]), true)?;
+        // What an update found was about the old repository.
+        self.set_flags(|f| {
+            f.update_done = false;
+            f.too_old = None;
+        });
+        Ok(())
     }
 }
 

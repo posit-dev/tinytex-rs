@@ -89,6 +89,14 @@ the `tinytex` command-line binary (`cli` feature): `compile`, `detect`,
 
 ### Fixed
 
+- The process-wide update flags no longer outlive what they describe. An update counts as
+  done only when it succeeded, so a failed one runs again at the next install.
+  `Tlmgr::set_repository` clears both the "update done" and the "TeX Live too old" flags,
+  and so does a `tlpkg/texlive.tlpdb` that changed from outside the process (its time and
+  size are recorded, and refreshed after each change the crate itself makes).
+- `Tlmgr::search_file` and `Tlmgr::info` take the install lock, so they no longer run while
+  another thread installs (`search --global` also rewrites files in `tlpkg`). The lock is
+  in-process only; `install` uses lock-held variants internally.
 - `Config::repository`, which the CLI's `--repository URL` sets, reached no `tlmgr` call, so
   the flag did nothing. Every `tlmgr` command now gets `--repository URL` after `--usermode`,
   for that call only; the saved `tlmgr option repository` never changes, and the `option`

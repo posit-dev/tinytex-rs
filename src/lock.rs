@@ -3,7 +3,8 @@
 //! One registry entry per distribution holds the lock that serializes
 //! installation operations (install, update, format rebuild, remove) and the
 //! "update done" and "TeX Live is too old" flags, which every compile of the
-//! distribution in the process shares and which are never reset.
+//! distribution in the process shares. `Tlmgr` clears them on
+//! `set_repository` and when `texlive.tlpdb` changed from outside.
 //!
 //! The lock protects an operation, not data, so a poisoned `std` mutex is
 //! recovered from. Waiting polls `try_lock` and gives up when the host's
@@ -14,7 +15,7 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard, TryLockError};
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use crate::detect::Distribution;
 use crate::exec::Exec;
@@ -28,14 +29,20 @@ enum Key {
     BinDir(PathBuf),
 }
 
+/// The modification time and size of a `texlive.tlpdb`.
+pub(crate) type TlpdbStamp = (SystemTime, u64);
+
 /// What the process has learned about one distribution's updates.
 #[derive(Debug, Default, Clone, Copy)]
 pub(crate) struct Flags {
-    /// Some `tlmgr update` has run to completion.
+    /// Some `tlmgr update` has succeeded.
     pub update_done: bool,
     /// An update reported `(local, remote)`: the local TeX Live is older than
     /// the remote repository, so every later update is skipped.
     pub too_old: Option<(u32, u32)>,
+    /// The `texlive.tlpdb` as of the last write of the flags or the last
+    /// change this process made to the tree; `None` when there is none.
+    pub tlpdb: Option<TlpdbStamp>,
 }
 
 /// One distribution's lock and flags.
@@ -91,10 +98,6 @@ impl Entry {
             }
             std::thread::sleep(POLL);
         }
-    }
-
-    pub(crate) fn flags(&self) -> Flags {
-        *self.flags.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     pub(crate) fn update_flags(&self, f: impl FnOnce(&mut Flags)) {
