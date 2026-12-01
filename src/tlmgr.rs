@@ -542,10 +542,10 @@ struct InstallRun {
 }
 
 impl InstallRun {
-    /// Whether the exit status is one `tlmgr` install accepts (0, or 255 as
-    /// Quarto 1 tolerates).
+    /// Whether the install exited 0. Quarto 1 also accepts 255, but that is
+    /// Perl's `die` (the outdated-`tlmgr` text is one), never a success.
     fn accepted(&self) -> bool {
-        matches!(self.code, Some(0) | Some(255))
+        self.code == Some(0)
     }
 }
 
@@ -845,7 +845,7 @@ impl Tlmgr<'_> {
     /// Under the install lock: packages already present are left alone (and
     /// when all are present nothing runs). When `tlmgr_update` is `Auto` and
     /// some requested package is already installed, `tlmgr update` runs first
-    /// (at most once per distribution per process). Exit status 0 or 255 is
+    /// (at most once per distribution per process). Exit status 0 is
     /// accepted; any other status, or a package still missing, runs
     /// `update --self` and installs again once. The caller reruns its engine
     /// after any attempt. `tlmgr path add` is never run. Fails with

@@ -38,7 +38,9 @@ fn install_is_one_deduplicated_batch_call() {
 }
 
 #[test]
-fn install_status_255_is_accepted() {
+fn install_status_255_is_not_a_success_and_runs_the_retry() {
+    // Decided 2026-11-24: 255 is Perl's `die` (fixture
+    // `install-tlmgr-outdated`), not a status `tlmgr` gives on success.
     let d = dist("s255");
     let m = model(&[], &["a"], &[(255, true)]);
     let x = fake(&m);
@@ -46,7 +48,15 @@ fn install_status_255_is_accepted() {
     let out = Tlmgr::new(&d, &cfg, &x, &NullObserver)
         .install(&pkgs(&["a"]))
         .unwrap();
-    assert_eq!(without_info(x.lines()), ["tlmgr install a"]);
+    assert_eq!(
+        without_info(x.lines()),
+        [
+            "tlmgr install a",
+            "tlmgr update --self",
+            "fmtutil --sys --all",
+            "tlmgr install a"
+        ]
+    );
     assert_eq!(out.installed, ["a"]);
 }
 

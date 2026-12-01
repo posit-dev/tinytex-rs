@@ -76,4 +76,5 @@ only, with the repository given as a plain path, not a `file://` URL.
   call that uses that repository. It is not an error.
 - The `package repository URL (verified)` or `(not verified: …)` line on stdout.
 - Scratch paths, temporary file names, checksums, and backtrace line numbers.
-- Exit status 255: no command in this capture exited with it.
+- Exit status 255 alone. Two fixtures exit 255 (`install-tlmgr-outdated` and
+  `biber-lipo`); the cause is in their text, not the status.
