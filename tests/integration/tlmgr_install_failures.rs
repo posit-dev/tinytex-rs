@@ -298,3 +298,82 @@ fn each_package_takes_the_cause_its_own_line_gives() {
         ]
     );
 }
+
+// ---------- the year text outside `tlmgr update` ----------
+
+/// `search-older-remote` and `update-self-older` carry the same text; any
+/// `tlmgr` call against a newer repository prints it.
+fn older_remote() -> Reply {
+    fixture("search-older-remote")
+}
+
+#[test]
+fn the_year_text_from_an_install_is_texlive_too_old_even_with_updates_off() {
+    let d = dist("older-install-never");
+    let m = model(&[], &["a"], &[(1, false)]);
+    let x = fake(&m);
+    m.raw("install", older_remote());
+    let never = super::tlmgr_model::cfg_with(|c| c.tlmgr_update = tinytex::TlmgrUpdate::Never);
+    let err = Tlmgr::new(&d, &never, &x, &NullObserver)
+        .install(&pkgs(&["a"]))
+        .unwrap_err();
+    assert!(
+        matches!(
+            err,
+            TlmgrError::TexLiveTooOld {
+                local: 2025,
+                remote: 2026
+            }
+        ),
+        "{err:?}"
+    );
+    assert_eq!(x.count("tlmgr install"), 1);
+
+    // The distribution is now known to be too old: an update skips at once.
+    let cfg = Config::default();
+    let x2 = fake(&model(&[], &[], &[]));
+    let outcome = Tlmgr::new(&d, &cfg, &x2, &NullObserver)
+        .update(tinytex::UpdateOpts::default())
+        .unwrap();
+    assert!(
+        matches!(outcome, tinytex::UpdateOutcome::TexLiveTooOld { .. }),
+        "{outcome:?}"
+    );
+    assert_eq!(x2.count("tlmgr update"), 0);
+}
+
+#[test]
+fn the_year_text_from_an_install_skips_the_update_that_cannot_help() {
+    let d = dist("older-install-auto");
+    let m = model(&[], &["a"], &[(1, false)]);
+    let x = fake(&m);
+    m.raw("install", older_remote());
+    let cfg = Config::default();
+    let err = Tlmgr::new(&d, &cfg, &x, &NullObserver)
+        .install(&pkgs(&["a"]))
+        .unwrap_err();
+    assert!(matches!(err, TlmgrError::TexLiveTooOld { .. }), "{err:?}");
+    assert_eq!(x.count("tlmgr update"), 0, "{:?}", x.lines());
+    assert_eq!(x.count("tlmgr install"), 1);
+}
+
+#[test]
+fn the_year_text_from_a_search_is_texlive_too_old() {
+    let d = dist("older-search");
+    let x = tinytex::test_support::FakeTex::new();
+    x.reply("tlmgr", &["search"], older_remote());
+    let never = super::tlmgr_model::cfg_with(|c| c.tlmgr_update = tinytex::TlmgrUpdate::Never);
+    let err = Tlmgr::new(&d, &never, &x, &NullObserver)
+        .search_file(&tinytex::log::SearchTerm::File("/ocgbase.sty".into()))
+        .unwrap_err();
+    assert!(
+        matches!(
+            err,
+            TlmgrError::TexLiveTooOld {
+                local: 2025,
+                remote: 2026
+            }
+        ),
+        "{err:?}"
+    );
+}

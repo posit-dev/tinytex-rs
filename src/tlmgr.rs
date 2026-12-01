@@ -640,6 +640,17 @@ impl Tlmgr<'_> {
         self.o.event(&e);
     }
 
+    /// Reads the year text (`Local TeX Live (L) is older than remote
+    /// repository (R)`) from any `tlmgr` output, and when present records it,
+    /// so every later update in this process is skipped.
+    fn note_too_old(&self, text: &str) -> Option<(u32, u32)> {
+        let years = TOO_OLD
+            .captures(text)
+            .and_then(|c| Some((c[1].parse::<u32>().ok()?, c[2].parse::<u32>().ok()?)))?;
+        self.entry.update_flags(|f| f.too_old = Some(years));
+        Some(years)
+    }
+
     // ---------- read-only ----------
 
     /// `tlmgr --version`: the TeX Live year and the `tlmgr` date.
@@ -661,7 +672,15 @@ impl Tlmgr<'_> {
             SearchTerm::Package(name) => return Ok(vec![name.clone()]),
             SearchTerm::File(file) => file,
         };
-        let out = self.checked(&strings(&["search", "--file", "--global", file]), false)?;
+        let spec = self.tlmgr_spec(&strings(&["search", "--file", "--global", file]), false);
+        let out = self.exec(&spec)?;
+        if !out.status.success() {
+            if let Some((local, remote)) = self.note_too_old(&String::from_utf8_lossy(&out.stderr))
+            {
+                return Err(TlmgrError::TexLiveTooOld { local, remote });
+            }
+            return Err(Self::command_error(&spec, &out));
+        }
         let text = String::from_utf8_lossy(&out.stdout);
         // The term is a regular expression anchored at the end of the path
         // (R: `grep(paste0('/', x, '$'), l)`, so `/mf` does not match `mfplain`).
@@ -870,6 +889,9 @@ impl Tlmgr<'_> {
             });
         }
         let mut last = self.install_command(pkgs)?;
+        // With the year text, the retry's `update --self` cannot help; the
+        // recorded flag makes it skip.
+        self.note_too_old(&last.stderr);
         let mut now = self.installed_among(pkgs)?;
         self.announce(&before, &now);
 
@@ -1010,12 +1032,7 @@ impl Tlmgr<'_> {
             String::from_utf8_lossy(&out.stdout),
             String::from_utf8_lossy(&out.stderr)
         );
-        let too_old = TOO_OLD
-            .captures(&text)
-            .and_then(|c| Some((c[1].parse::<u32>().ok()?, c[2].parse::<u32>().ok()?)));
-        let outcome = if let Some((local, remote)) = too_old {
-            self.entry
-                .update_flags(|f| f.too_old = Some((local, remote)));
+        let outcome = if let Some((local, remote)) = self.note_too_old(&text) {
             UpdateOutcome::TexLiveTooOld { local, remote }
         } else if !out.status.success() {
             return Err(Self::command_error(&spec, &out));
