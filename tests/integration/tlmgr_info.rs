@@ -5,7 +5,7 @@
 //! in place of a set).
 
 use tinytex::test_support::{FakeTex, Reply};
-use tinytex::{Config, NullObserver, Tlmgr, TlmgrError};
+use tinytex::{Config, InfoReply, NullObserver, Tlmgr, TlmgrError};
 
 use super::tlmgr_model::{dist, fixture_text};
 
@@ -27,7 +27,7 @@ fn err(name: &str) -> String {
 }
 
 /// `info` of `asked` against one reply.
-fn ask(reply: Reply, asked: &[&str]) -> Result<Vec<Vec<String>>, TlmgrError> {
+fn ask(reply: Reply, asked: &[&str]) -> Result<InfoReply, TlmgrError> {
     let d = dist("info-contract");
     let x = FakeTex::new();
     x.reply("tlmgr", &["info"], reply);
@@ -36,11 +36,17 @@ fn ask(reply: Reply, asked: &[&str]) -> Result<Vec<Vec<String>>, TlmgrError> {
     Tlmgr::new(&d, &cfg, &x, &NullObserver).info(&asked, &["name"], true)
 }
 
-fn rows(r: Result<Vec<Vec<String>>, TlmgrError>) -> Vec<Vec<String>> {
-    r.unwrap_or_else(|e| panic!("expected rows, got {e:?}"))
+/// The reply as `(rows, unknown)`, or a panic naming the error.
+fn got(r: Result<InfoReply, TlmgrError>) -> (Vec<Vec<String>>, Vec<String>) {
+    let r = r.unwrap_or_else(|e| panic!("expected rows, got {e:?}"));
+    (r.rows, r.unknown)
 }
 
-fn assert_failed(r: Result<Vec<Vec<String>>, TlmgrError>) {
+fn none() -> Vec<Vec<String>> {
+    Vec::new()
+}
+
+fn assert_failed(r: Result<InfoReply, TlmgrError>) {
     match r {
         Err(TlmgrError::Command { .. }) => {}
         other => panic!("expected TlmgrError::Command, got {other:?}"),
@@ -53,14 +59,14 @@ fn assert_failed(r: Result<Vec<Vec<String>>, TlmgrError>) {
 fn unknown_after_locale_warnings() {
     let stderr = format!("{LOCALE_WARNING}{}", err("info-unknown"));
     let r = ask(Reply::code(1).stderr(stderr), &["nosuch_zzz"]);
-    assert!(rows(r).is_empty());
+    assert_eq!(got(r), (none(), vec!["nosuch_zzz".to_owned()]));
 }
 
 #[test]
 fn unknown_under_another_program_name() {
     let stderr = err("info-unknown").replace("tlmgr: ", "tlmgr.pl: ");
     let r = ask(Reply::code(1).stderr(stderr), &["nosuch_zzz"]);
-    assert!(rows(r).is_empty());
+    assert_eq!(got(r), (none(), vec!["nosuch_zzz".to_owned()]));
 }
 
 #[test]
@@ -68,7 +74,7 @@ fn unknown_with_crlf_line_endings() {
     let stderr = err("info-unknown").replace('\n', "\r\n");
     assert!(stderr.contains("!\r\n"));
     let r = ask(Reply::code(1).stderr(stderr), &["nosuch_zzz"]);
-    assert!(rows(r).is_empty());
+    assert_eq!(got(r), (none(), vec!["nosuch_zzz".to_owned()]));
 }
 
 #[test]
@@ -77,7 +83,13 @@ fn mixed_with_crlf_line_endings() {
         .stdout(out("info-mixed").replace('\n', "\r\n"))
         .stderr(err("info-mixed").replace('\n', "\r\n"));
     let r = ask(reply, &["framed", "animate", "ocgx2"]);
-    assert_eq!(rows(r), [["framed"]]);
+    assert_eq!(
+        got(r),
+        (
+            vec![vec!["framed".to_owned()]],
+            vec!["animate".to_owned(), "ocgx2".to_owned()]
+        )
+    );
 }
 
 #[test]
@@ -86,7 +98,13 @@ fn mixed_list_returns_the_known_rows() {
         .stdout(out("info-mixed"))
         .stderr(err("info-mixed"));
     let r = ask(reply, &["framed", "animate", "ocgx2"]);
-    assert_eq!(rows(r), [["framed"]]);
+    assert_eq!(
+        got(r),
+        (
+            vec![vec!["framed".to_owned()]],
+            vec!["animate".to_owned(), "ocgx2".to_owned()]
+        )
+    );
 }
 
 #[test]
@@ -95,19 +113,26 @@ fn duplicate_requested_names_are_one_name() {
         Reply::code(1).stderr(err("info-missing")),
         &["animate", "animate"],
     );
-    assert!(rows(r).is_empty());
+    assert_eq!(got(r), (none(), vec!["animate".to_owned()]));
     let reply = Reply::code(1)
         .stdout(out("info-mixed"))
         .stderr(err("info-mixed"));
-    let r = ask(reply, &["framed", "animate", "framed", "ocgx2", "animate"]);
-    assert_eq!(rows(r), [["framed"]]);
+    // Out of alphabetical order: `unknown` keeps the order requested.
+    let r = ask(reply, &["framed", "ocgx2", "framed", "animate", "ocgx2"]);
+    assert_eq!(
+        got(r),
+        (
+            vec![vec!["framed".to_owned()]],
+            vec!["ocgx2".to_owned(), "animate".to_owned()]
+        )
+    );
 }
 
 #[test]
 fn a_name_with_regex_metacharacters_matches_itself() {
     let stderr = err("info-missing").replace("animate", "biber.universal-darwin");
     let r = ask(Reply::code(1).stderr(stderr), &["biber.universal-darwin"]);
-    assert!(rows(r).is_empty());
+    assert_eq!(got(r), (none(), vec!["biber.universal-darwin".to_owned()]));
 }
 
 // ---------- real failures ----------
@@ -182,4 +207,15 @@ fn a_nonzero_exit_with_rows_and_no_unknown_line_is_a_failure() {
         .collect();
     let reply = Reply::code(1).stdout(out("info-mixed")).stderr(stderr);
     assert_failed(ask(reply, &["framed"]));
+}
+
+// ---------- success ----------
+
+#[test]
+fn an_installed_package_has_a_row_and_no_unknown_name() {
+    let reply = Reply::ok().stdout(out("info-installed"));
+    assert_eq!(
+        got(ask(reply, &["framed"])),
+        (vec![vec!["framed".to_owned()]], vec![])
+    );
 }

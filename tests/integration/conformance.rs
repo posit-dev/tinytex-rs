@@ -29,7 +29,7 @@ use std::path::{Path, PathBuf};
 use std::process::Output;
 
 use tinytex::log::SearchTerm;
-use tinytex::{Config, Distribution, Exec, NullObserver, StdExec, Tlmgr};
+use tinytex::{Config, Distribution, Exec, InfoReply, NullObserver, StdExec, Tlmgr};
 
 use super::tlmgr_model::{dist, fake, model};
 
@@ -105,12 +105,9 @@ fn pkgs(names: &[&str]) -> Vec<String> {
     names.iter().map(|s| (*s).to_owned()).collect()
 }
 
-/// What a caller sees from `info`: the rows, or the error's code.
-fn info_outcome(
-    x: &dyn Exec,
-    d: &Distribution,
-    names: &[&str],
-) -> Result<Vec<Vec<String>>, String> {
+/// What a caller sees from `info`: the rows and unknown names, or the error's
+/// code.
+fn info_outcome(x: &dyn Exec, d: &Distribution, names: &[&str]) -> Result<InfoReply, String> {
     let cfg = Config::default();
     Tlmgr::new(d, &cfg, x, &NullObserver)
         .info(&pkgs(names), &["name"], true)

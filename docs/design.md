@@ -428,7 +428,7 @@ impl Tlmgr<'_> {
     pub fn version(&self) -> Result<TlVersion, TlmgrError>;               // year + tlmgr date
     pub fn search_file(&self, term: &SearchTerm) -> Result<Vec<String>, TlmgrError>;
     pub fn info(&self, pkgs: &[String], fields: &[&str], only_installed: bool)
-        -> Result<Vec<Vec<String>>, TlmgrError>;                          // `info --list --data f1,f2`; one row per line
+        -> Result<InfoReply, TlmgrError>;   // `info --list --data f1,f2`; `rows` (one per line) and the `unknown` requested names
     pub fn repository(&self) -> Result<String, TlmgrError>;               // `option repository`
     pub fn packages_for_log(&self, log: &str, missfont: Option<&str>)     // R `parse_packages`
         -> Result<Vec<String>, TlmgrError>;

@@ -626,9 +626,12 @@ fn tlmgr(ctx: &Ctx<'_>, g: &Global, op: &TlmgrOp) -> Result<i32, Failure> {
             only_installed,
         } => {
             let fields: Vec<&str> = fields.split(',').collect();
-            let rows = t.info(pkgs, &fields, *only_installed).map_err(tl)?;
-            ctx.result(json!({ "fields": fields, "rows": rows }), || {
-                rows.iter()
+            let reply = t.info(pkgs, &fields, *only_installed).map_err(tl)?;
+            let json = json!({ "fields": fields, "rows": reply.rows, "unknown": reply.unknown });
+            ctx.result(json, || {
+                reply
+                    .rows
+                    .iter()
                     .map(|r| r.join(","))
                     .collect::<Vec<_>>()
                     .join("\n")
