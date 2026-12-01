@@ -1552,19 +1552,8 @@ impl Tlmgr<'_> {
 }
 
 /// Whether `/usr/local/bin` is unwritable, so `path` must use `/etc/paths.d`
-/// (R `use_paths_d`). Probes by creating a file, which is all `access(2)`
-/// would tell, without `unsafe`.
+/// (R `use_paths_d`). The same create-and-remove probe as the install
+/// pre-flight, with a fresh file name each time.
 fn paths_d_needed() -> bool {
-    let probe = Path::new("/usr/local/bin/.tinytex-write-probe");
-    match fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(probe)
-    {
-        Ok(_) => {
-            let _ = fs::remove_file(probe);
-            false
-        }
-        Err(e) => e.kind() != io::ErrorKind::AlreadyExists,
-    }
+    !crate::detect::dir_writable(Path::new("/usr/local/bin"))
 }
