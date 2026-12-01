@@ -57,14 +57,15 @@ static REGISTRY: LazyLock<Mutex<HashMap<Key, Arc<Entry>>>> =
 
 fn key_of(dist: &Distribution) -> Key {
     let canon = |p: &PathBuf| p.canonicalize().unwrap_or_else(|_| p.clone());
-    match &dist.root {
-        Some(root) => Key::Root(canon(root)),
+    match dist.resolved_root() {
+        Some(root) => Key::Root(canon(&root)),
         None => Key::BinDir(canon(&dist.bin_dir)),
     }
 }
 
-/// The registry entry for `dist`: the root when known, the canonicalized
-/// `bin_dir` otherwise.
+/// The registry entry for `dist`: the root when known (also through a
+/// `texbin` link, so one installation reached both ways is one entry), the
+/// canonicalized `bin_dir` otherwise.
 pub(crate) fn entry_for(dist: &Distribution) -> Arc<Entry> {
     let mut registry = REGISTRY.lock().unwrap_or_else(|e| e.into_inner());
     registry.entry(key_of(dist)).or_default().clone()
