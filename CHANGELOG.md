@@ -1,14 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
-The first tag is a `0.x` pre-release. The API is not frozen: the first
-consumers may find problems, which are fixed here and tagged.
+The API is still a `0.x` pre-release and is not frozen. This release breaks
+the `0.1.0` API in several places; each break is listed under Changed.
 
-Contents: log parsing, `Exec` and `Observer`, distribution detection, `tlmgr`,
-and the compile driver with its engines, cleanup and output placement, and
-the `tinytex` command-line binary (`cli` feature): `compile`, `detect`,
-`tlmgr` and `log`, with a versioned JSON contract.
+Added since `0.1.0`: the `tinytex` command-line binary (`cli` feature:
+`compile`, `detect`, `tlmgr` and `log`, with a versioned JSON contract), and
+a cause for every install, search, and compile failure.
 
 ### Changed
 
@@ -183,3 +182,11 @@ the `tinytex` command-line binary (`cli` feature): `compile`, `detect`,
   program-name prefix does not matter, and other stderr lines, such as perl's locale
   warnings, are ignored. Anything else is an error. The mocked `tlmgr` in the tests now
   answers like the real one, which is why the install tests had not caught this.
+
+## 0.1.0
+
+The first tag is a `0.x` pre-release. The API is not frozen: the first
+consumers may find problems, which are fixed here and tagged.
+
+Contents: log parsing, `Exec` and `Observer`, distribution detection, `tlmgr`,
+and the compile driver with its engines, cleanup and output placement.
