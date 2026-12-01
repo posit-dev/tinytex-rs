@@ -1019,6 +1019,23 @@ fn the_registry_key_is_the_root_when_known_and_the_bin_dir_otherwise() {
     assert!(!share_lock(&a, &c));
 }
 
+/// One installation reached through a `texbin` link (no known root) and
+/// through its own `bin/<arch>` is one entry: one lock, one set of flags.
+#[cfg(unix)]
+#[test]
+fn a_texbin_link_and_its_target_share_one_registry_entry() {
+    let tmp = tempfile::TempDir::new().unwrap();
+    let root = tmp.path().join("texlive-2025");
+    let bin = root.join("bin").join("x86_64-linux");
+    std::fs::create_dir_all(&bin).unwrap();
+    let texbin = tmp.path().join("texbin");
+    std::os::unix::fs::symlink(&bin, &texbin).unwrap();
+    let direct = tinytex::Distribution::from_bin_dir(bin);
+    let linked = tinytex::Distribution::from_bin_dir(texbin);
+    assert_eq!(linked.root, None);
+    assert!(share_lock(&direct, &linked));
+}
+
 // ---------- events ----------
 
 #[derive(Default)]

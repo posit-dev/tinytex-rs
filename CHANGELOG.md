@@ -89,6 +89,8 @@ the `tinytex` command-line binary (`cli` feature): `compile`, `detect`,
 
 ### Fixed
 
+- One installation reached both through a `texbin` link and through its own `bin/<arch>`
+  is one registry entry, so the two share one install lock and one set of update flags.
 - A `.bcf`, `.idx`, or `.aux` file older than the `.tex` file no longer picks `biber`,
   `makeindex`, or `bibtex`. Such a file is left over from a run before the last edit, such
   as the `.bcf` of a document that has since dropped biblatex; the engine rewrites the live

@@ -422,11 +422,16 @@ impl Distribution {
     /// the canonical `bin_dir`. `None` when no such directory exists: the
     /// root is then a guess, and tlmgr's own check still applies.
     pub fn tlpkg_dir(&self) -> Option<PathBuf> {
-        let root = self.root.clone().or_else(|| {
+        Some(self.resolved_root()?.join("tlpkg")).filter(|d| d.is_dir())
+    }
+
+    /// The root, or for a `bin_dir` that is a link (a macOS `texbin`) the
+    /// root of its canonical target. `None` when neither gives one.
+    pub(crate) fn resolved_root(&self) -> Option<PathBuf> {
+        self.root.clone().or_else(|| {
             let canonical = fs::canonicalize(&self.bin_dir).ok()?;
             Distribution::from_bin_dir(canonical).root
-        })?;
-        Some(root.join("tlpkg")).filter(|d| d.is_dir())
+        })
     }
 
     /// Whether this user can change the installation: a file can be created
