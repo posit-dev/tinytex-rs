@@ -92,7 +92,7 @@ fn a_failed_install_is_install_failed_with_the_tlmgr_error() {
     )
     .unwrap_err();
     match err {
-        CompileError::PackageInstall { reason, source } => {
+        CompileError::PackageInstall { reason, source, .. } => {
             assert_eq!(reason, InstallFailure::InstallFailed);
             assert!(matches!(source, TlmgrError::Command { .. }), "{source:?}");
         }
@@ -116,11 +116,19 @@ fn no_match_when_the_search_finds_nothing() {
     {
         e @ CompileError::PackageInstall { .. } => {
             let text = e.to_string();
-            let CompileError::PackageInstall { reason, source } = e else {
+            let CompileError::PackageInstall {
+                reason,
+                source,
+                packages,
+                problems,
+                ..
+            } = e
+            else {
                 unreachable!()
             };
             assert_eq!(reason, InstallFailure::NoMatch);
             assert!(matches!(source, TlmgrError::Failed { .. }), "{source:?}");
+            assert!(packages.is_empty() && problems.is_empty());
             assert_eq!(
                 text,
                 "package installation failed (no matching package): no package contains the files the log asks for"
@@ -143,7 +151,7 @@ fn texlive_too_old_is_its_own_reason() {
             .stderr("tlmgr: Local TeX Live (2024) is older than remote repository (2025).\n"),
     );
     match run("er-old", &d, &CompileRequest::new().auto_install(true), &x).unwrap_err() {
-        CompileError::PackageInstall { reason, source } => {
+        CompileError::PackageInstall { reason, source, .. } => {
             assert_eq!(reason, InstallFailure::TexLiveTooOld);
             assert!(matches!(
                 source,
@@ -345,5 +353,111 @@ fn a_failed_fmtutil_from_an_install_retry_is_a_notice() {
             .any(|n| n.contains("format tree")),
         "{:?}",
         c.diagnostics.notices
+    );
+}
+
+#[test]
+fn a_package_install_error_carries_its_details_in_json() {
+    let e = CompileError::PackageInstall {
+        reason: InstallFailure::InstallFailed,
+        source: TlmgrError::Failed {
+            message: "nothing was installed: fakebad: the repository served a corrupt file".into(),
+        },
+        packages: vec!["fakebad".into()],
+        problems: vec![tinytex::InstallProblem::new(
+            vec!["fakebad".into()],
+            tinytex::InstallCause::ChecksumMismatch,
+            Some(0),
+            "checksums differ for x/fakebad.tar.xz:\n",
+        )],
+        update_warnings: vec![tinytex::UpdateWarning::new(
+            vec!["update".into(), "--self".into()],
+            tinytex::InstallCause::DownloadFailed,
+            Some(1),
+            "could not get texlive.tlpdb from: http://h/tlnet/tlpkg/texlive.tlpdb\n",
+        )],
+    };
+    let v = serde_json::to_value(&e).unwrap();
+    assert_eq!(v["code"], "compile.package_install");
+    let d = &v["details"];
+    assert_eq!(d["reason"], "install_failed", "{v}");
+    assert_eq!(d["packages"], serde_json::json!(["fakebad"]));
+    assert_eq!(d["problems"][0]["cause"], "checksum_mismatch");
+    assert_eq!(d["problems"][0]["packages"], serde_json::json!(["fakebad"]));
+    assert_eq!(d["problems"][0]["exit_code"], 0);
+    assert_eq!(d["update_warnings"][0]["cause"], "download_failed");
+    assert_eq!(
+        d["update_warnings"][0]["args"],
+        serde_json::json!(["update", "--self"])
+    );
+    assert_eq!(d["source"]["code"], "tlmgr.failed");
+    assert!(
+        d["source"]["message"].as_str().unwrap().contains("fakebad"),
+        "{v}"
+    );
+}
+
+#[test]
+fn a_tlmgr_command_error_carries_its_details_in_json() {
+    let e = TlmgrError::Command {
+        program: "tlmgr".into(),
+        args: vec!["install".into(), "nosuch_zzz".into()],
+        code: Some(1),
+        stderr: super::tlmgr_model::fixture_text("install-nosuch", "stderr"),
+    };
+    let v = serde_json::to_value(&e).unwrap();
+    assert_eq!(v["code"], "tlmgr.command_failed");
+    let d = &v["details"];
+    assert_eq!(d["program"], "tlmgr", "{v}");
+    assert_eq!(d["args"], serde_json::json!(["install", "nosuch_zzz"]));
+    assert_eq!(d["exit_code"], 1);
+    let stderr = d["stderr"].as_str().unwrap();
+    assert!(stderr.contains("not present in repository"), "{stderr}");
+    assert!(!stderr.contains("is frozen"), "the excerpt: {stderr}");
+
+    let old = serde_json::to_value(TlmgrError::TexLiveTooOld {
+        local: 2025,
+        remote: 2026,
+    })
+    .unwrap();
+    assert_eq!(
+        old["details"],
+        serde_json::json!({"local": 2025, "remote": 2026})
+    );
+    let plain = serde_json::to_value(TlmgrError::Interrupted).unwrap();
+    assert!(plain.get("details").is_none(), "{plain}");
+}
+
+#[test]
+fn a_package_install_message_adds_the_advice_and_the_failed_updates() {
+    let mut problem = tinytex::InstallProblem::new(
+        vec!["fakebad".into()],
+        tinytex::InstallCause::ChecksumMismatch,
+        Some(0),
+        "checksums differ for x/fakebad.tar.xz:\n",
+    );
+    problem.repository = Some("https://mirror.example/tlnet".into());
+    let advice = problem.advice().unwrap();
+    let e = CompileError::PackageInstall {
+        reason: InstallFailure::InstallFailed,
+        source: TlmgrError::Failed {
+            message: "nothing was installed: fakebad: the repository served a corrupt file".into(),
+        },
+        packages: vec!["fakebad".into()],
+        problems: vec![problem],
+        update_warnings: vec![tinytex::UpdateWarning::new(
+            vec!["update".into(), "--self".into()],
+            tinytex::InstallCause::DownloadFailed,
+            Some(1),
+            "could not get texlive.tlpdb from: http://h/tlnet/tlpkg/texlive.tlpdb\n",
+        )],
+    };
+    assert_eq!(
+        e.to_string(),
+        format!(
+            "package installation failed (package install failed): nothing was installed: \
+             fakebad: the repository served a corrupt file\n{advice}\n\
+             `tlmgr update --self` failed first: the download from the repository failed"
+        )
     );
 }

@@ -152,7 +152,12 @@ impl Failure {
 
     fn from_tlmgr(e: &TlmgrError) -> Self {
         let (code, exit) = tlmgr_error_status(e);
-        Self::new(code, exit, e.to_string())
+        let mut f = Self::new(code, exit, e.to_string());
+        f.details = serde_json::to_value(e)
+            .ok()
+            .and_then(|mut v| v.get_mut("details").map(Value::take))
+            .filter(|d| !d.is_null());
+        f
     }
 }
 

@@ -553,10 +553,48 @@ impl TlmgrError {
 }
 
 impl Serialize for TlmgrError {
+    /// `code` and `message`, and `details` for a failed command (its program,
+    /// arguments, exit status, and [`stderr_excerpt`]) and for the year text.
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let mut s = serializer.serialize_struct("TlmgrError", 2)?;
+        #[derive(Serialize)]
+        struct Command<'a> {
+            program: &'a str,
+            args: &'a [String],
+            exit_code: Option<i32>,
+            stderr: String,
+        }
+        #[derive(Serialize)]
+        struct Years {
+            local: u32,
+            remote: u32,
+        }
+        let mut s = serializer.serialize_struct("TlmgrError", 3)?;
         s.serialize_field("code", &self.code())?;
         s.serialize_field("message", &self.to_string())?;
+        match self {
+            TlmgrError::Command {
+                program,
+                args,
+                code,
+                stderr,
+            } => s.serialize_field(
+                "details",
+                &Command {
+                    program,
+                    args,
+                    exit_code: *code,
+                    stderr: stderr_excerpt(stderr),
+                },
+            )?,
+            TlmgrError::TexLiveTooOld { local, remote } => s.serialize_field(
+                "details",
+                &Years {
+                    local: *local,
+                    remote: *remote,
+                },
+            )?,
+            _ => s.skip_field("details")?,
+        }
         s.end()
     }
 }

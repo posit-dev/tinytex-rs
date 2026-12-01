@@ -41,6 +41,13 @@ the `tinytex` command-line binary (`cli` feature): `compile`, `detect`,
   `--repository URL` to `tlmgr` for one run (`Config::tlmgr_opts`). It never suggests
   `tlmgr option repository`, which changes the saved setting. For a frozen tree it also
   names the frozen archive for its year. The crate never tries another repository itself.
+- `CompileError::PackageInstall` gains `packages` (what the install tried), `problems`, and
+  `update_warnings`, and its message adds each problem's advice and each failed update.
+  This breaks code that builds the variant or destructures it without `..`. Its JSON form
+  now carries `details` (the reason, the three fields, and the source error), and so does
+  a `TlmgrError` for a failed command (program, arguments, exit status, stderr excerpt) or
+  the year mismatch; the CLI prints them in its JSON errors. The changes are additive, so
+  `schema` stays 1.
 - `stderr_excerpt`, the bound every excerpt uses: the last 20 lines, at most 2000 bytes,
   without the frozen-repository banner.
 

@@ -23,7 +23,7 @@ use crate::config::Config;
 use crate::detect::{self, Distribution};
 use crate::exec::{Exec, Observer};
 use crate::log::{AccessibilityWarnings, Hint, InstallFailure, SearchTerm};
-use crate::tlmgr::TlmgrError;
+use crate::tlmgr::{InstallProblem, TlmgrError, UpdateWarning};
 
 mod place;
 mod run;
@@ -425,10 +425,19 @@ pub enum CompileError {
         stderr: String,
         exit_code: Option<i32>,
     },
-    #[error("package installation failed ({reason}): {source}")]
+    #[error(
+        "{}",
+        package_install_message(reason, source, problems, update_warnings)
+    )]
     PackageInstall {
         reason: InstallFailure,
         source: TlmgrError,
+        /// The packages the install tried; empty when none was found.
+        packages: Vec<String>,
+        /// Why each package that stayed missing did ([`crate::InstallOutcome::problems`]).
+        problems: Vec<InstallProblem>,
+        /// The updates the install ran that failed.
+        update_warnings: Vec<UpdateWarning>,
     },
     #[error("the TeX engine exited successfully but wrote no output file")]
     NoOutput,
@@ -449,6 +458,25 @@ pub enum CompileError {
     Cancelled,
     #[error("could not run a command: {0}")]
     Io(#[from] io::Error),
+}
+
+/// The message of [`CompileError::PackageInstall`]: the reason and the
+/// source, then each problem's [`InstallProblem::advice`] and each failed
+/// update, one per line.
+fn package_install_message(
+    reason: &InstallFailure,
+    source: &TlmgrError,
+    problems: &[InstallProblem],
+    update_warnings: &[UpdateWarning],
+) -> String {
+    let mut lines = vec![format!("package installation failed ({reason}): {source}")];
+    lines.extend(problems.iter().filter_map(InstallProblem::advice));
+    lines.extend(
+        update_warnings
+            .iter()
+            .map(|w| format!("`tlmgr {}` failed first: {}", w.args.join(" "), w.cause)),
+    );
+    lines.join("\n")
 }
 
 impl CompileError {
@@ -495,6 +523,22 @@ impl Serialize for CompileError {
                     exit_code,
                 },
             )?,
+            CompileError::PackageInstall {
+                reason,
+                source,
+                packages,
+                problems,
+                update_warnings,
+            } => s.serialize_field(
+                "details",
+                &serde_json_free::PackageInstall {
+                    reason,
+                    packages,
+                    problems,
+                    update_warnings,
+                    source,
+                },
+            )?,
             _ => s.skip_field("details")?,
         }
         s.end()
@@ -507,7 +551,18 @@ mod serde_json_free {
 
     use serde::Serialize;
 
-    use crate::log::{Hint, SearchTerm};
+    use crate::log::{Hint, InstallFailure, SearchTerm};
+    use crate::tlmgr::{InstallProblem, TlmgrError, UpdateWarning};
+
+    #[derive(Serialize)]
+    pub(super) struct PackageInstall<'a> {
+        pub reason: &'a InstallFailure,
+        pub packages: &'a [String],
+        pub problems: &'a [InstallProblem],
+        pub update_warnings: &'a [UpdateWarning],
+        /// Its `code`, `message`, and `details`.
+        pub source: &'a TlmgrError,
+    }
 
     #[derive(Serialize)]
     pub(super) struct Latex<'a> {

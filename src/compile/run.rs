@@ -530,6 +530,9 @@ impl<'a> Session<'a> {
                 source: TlmgrError::Failed {
                     message: "no package contains the files the log asks for".to_owned(),
                 },
+                packages: Vec::new(),
+                problems: Vec::new(),
+                update_warnings: Vec::new(),
             });
         }
         match self.attempt(&pkgs)? {
@@ -541,6 +544,9 @@ impl<'a> Session<'a> {
                     source: TlmgrError::Failed {
                         message: nothing_installed(&out),
                     },
+                    packages: pkgs.clone(),
+                    problems: out.problems.clone(),
+                    update_warnings: out.update_warnings.clone(),
                 })
             }
             Attempt::Ran(_) => Ok(()),
@@ -552,6 +558,9 @@ impl<'a> Session<'a> {
                         pkgs.join(", ")
                     ),
                 },
+                packages: pkgs.clone(),
+                problems: Vec::new(),
+                update_warnings: Vec::new(),
             }),
             Attempt::Failed(e) => Err(CompileError::PackageInstall {
                 reason: match e {
@@ -559,6 +568,9 @@ impl<'a> Session<'a> {
                     _ => InstallFailure::InstallFailed,
                 },
                 source: e,
+                packages: pkgs.clone(),
+                problems: Vec::new(),
+                update_warnings: Vec::new(),
             }),
         }
     }

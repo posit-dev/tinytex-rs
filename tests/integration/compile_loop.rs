@@ -182,10 +182,18 @@ fn a_failed_install_that_changed_nothing_fails_at_once_with_the_cause() {
         CompileError::PackageInstall {
             reason: tinytex::log::InstallFailure::InstallFailed,
             source: tinytex::TlmgrError::Failed { message },
+            packages,
+            problems,
+            update_warnings,
             ..
         } => {
             assert!(message.contains("pgfplots"), "{message}");
             assert!(message.contains("not in the repository"), "{message}");
+            assert_eq!(packages, ["pgfplots"]);
+            assert_eq!(problems.len(), 1, "{problems:?}");
+            assert_eq!(problems[0].cause, tinytex::InstallCause::NotInRepository);
+            assert_eq!(problems[0].packages, ["pgfplots"]);
+            assert!(update_warnings.is_empty(), "{update_warnings:?}");
         }
         other => panic!("{other:?}"),
     }
