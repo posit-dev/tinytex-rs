@@ -12,6 +12,7 @@ the `tinytex` command-line binary (`cli` feature): `compile`, `detect`,
 
 ### Fixed
 
+- `missing_packages` no longer reports a loaded tikz library when the log has some other tikz error, and no longer reports `l3backend` for an ordinary undefined control sequence. Both narrow the upstream R behavior: the tikz matcher reads the library the error names, and the `l3backend` matcher needs an L3 internal name (`\__`, `\@@_`) in the error's context.
 - `Tlmgr::install` no longer fails when none of the requested packages is installed. The
   installed-check, `tlmgr info --only-installed`, exits 1 with no output for an unknown
   package, and `Tlmgr::info` treated that as a command failure although its documentation

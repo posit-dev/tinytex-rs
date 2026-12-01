@@ -286,11 +286,15 @@ fn missing_bst_in_a_blg_log() {
 #[test]
 fn l3backend_mismatch_uses_the_last_file_line_before_an_undefined_control_sequence() {
     // R only (#424)
-    let log = "File: l3backend-pdftex.def 2024-02-20 L3 backend support: PDF output (pdfTeX)\n! Undefined control sequence.\nl.1 \\foo\n";
+    // An undefined L3 internal (`\\__`, `\\@@_`) in the error's context is the
+    // mismatch; an ordinary undefined name is not.
+    let log = "File: l3backend-pdftex.def 2024-02-20 L3 backend support: PDF output (pdfTeX)\n! Undefined control sequence.\n\\__pdf_backend_pageobject_ref:n ...\nl.1 \\foo\n\n";
     assert_eq!(
         missing_packages(log, None),
         vec![file("l3backend-pdftex.def")]
     );
+    let typo = "File: l3backend-pdftex.def 2024-02-20 L3 backend support: PDF output (pdfTeX)\n! Undefined control sequence.\nl.1 \\foo\n";
+    assert!(missing_packages(typo, None).is_empty());
     // ... and not without the error
     let ok = "File: l3backend-pdftex.def 2024-02-20 L3 backend support: PDF output (pdfTeX)\n";
     assert!(missing_packages(ok, None).is_empty());

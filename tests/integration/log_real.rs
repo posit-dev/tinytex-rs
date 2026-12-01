@@ -123,6 +123,30 @@ fn a_missing_tikz_library_is_named() {
     );
 }
 
+/// Only the library the error names is searched: the loaded
+/// `tikzlibrarytopaths.code.tex` in the same real log is not.
+#[test]
+fn a_loaded_tikz_library_is_not_searched() {
+    let log = include_str!("../fixtures/log/real-tikz-library.log");
+    assert_eq!(
+        missing_packages(log, None),
+        vec![file("tikzlibrarynosuchlibzz.code.tex")]
+    );
+    // A different tikz error with the same library loaded names nothing.
+    let other = "(/t/tikz/libraries/tikzlibrarytopaths.code.tex\nFile: tikzlibrarytopaths.code.tex 2025-08-29 v3.1.11a\n)\n! Package tikz Error: Giving up on this path. Did you forget a semicolon?.\n";
+    assert!(missing_packages(other, None).is_empty());
+}
+
+/// A typo in a healthy install is not an `l3backend` mismatch: every
+/// pdflatex log carries a `File: l3backend-pdftex.def` line.
+#[test]
+fn an_ordinary_undefined_control_sequence_does_not_search_l3backend() {
+    let log = include_str!("../fixtures/log/real-undefined-cs.log");
+    assert!(log.contains("! Undefined control sequence"));
+    assert!(log.contains("File: l3backend-pdftex.def"));
+    assert!(missing_packages(log, None).is_empty());
+}
+
 /// Matcher `No support files for \DocumentMetadata found` names `latex-lab`.
 /// The same document with `latex-lab` present is a near miss and finds
 /// nothing.
