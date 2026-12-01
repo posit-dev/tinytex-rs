@@ -112,6 +112,16 @@ pub enum InstallFailure {
     TexLiveTooOld,
 }
 
+impl std::fmt::Display for InstallFailure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            InstallFailure::NoMatch => "no matching package",
+            InstallFailure::InstallFailed => "package install failed",
+            InstallFailure::TexLiveTooOld => "TeX Live too old",
+        })
+    }
+}
+
 /// The accessibility (PDF/UA) warnings of a run, Quarto 1's shape
 /// (`parse-error.ts`, `PdfAccessibilityWarnings`). The caller words them.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]

@@ -412,3 +412,46 @@ fn an_outdated_tlmgr_still_runs_update_self_and_a_second_install() {
     assert_eq!(out.installed, ["animate"]);
     assert!(out.problems.is_empty());
 }
+
+// ---------- the error text ----------
+
+#[test]
+fn a_command_error_prints_a_bounded_excerpt_of_its_stderr() {
+    let e = TlmgrError::Command {
+        program: "tlmgr".into(),
+        args: pkgs(&["install", "nosuch_zzz"]),
+        code: Some(1),
+        stderr: super::tlmgr_model::fixture_text("install-nosuch", "stderr"),
+    };
+    let text = e.to_string();
+    assert!(
+        text.starts_with("`tlmgr install nosuch_zzz` failed (exit status 1)\n"),
+        "{text}"
+    );
+    assert!(text.contains("not present in repository"), "{text}");
+    assert!(!text.contains("is frozen"), "{text}");
+
+    let quiet = TlmgrError::Command {
+        program: "tlmgr".into(),
+        args: pkgs(&["install", "a"]),
+        code: Some(1),
+        stderr: "\n".into(),
+    };
+    assert_eq!(
+        quiet.to_string(),
+        "`tlmgr install a` failed (exit status 1)"
+    );
+}
+
+#[test]
+fn a_long_stderr_is_cut_to_its_last_lines() {
+    let stderr: String = (1..=100).map(|i| format!("line {i}\n")).collect();
+    let excerpt = tinytex::stderr_excerpt(&stderr);
+    assert_eq!(excerpt.lines().count(), 20);
+    assert!(excerpt.ends_with("line 100"), "{excerpt}");
+    // 6002 bytes: a 2000-byte tail would start inside an `é`.
+    let wide = format!("x{}y", "é".repeat(3000));
+    let cut = tinytex::stderr_excerpt(&wide);
+    assert!(cut.len() <= 2000, "{}", cut.len());
+    assert!(cut.starts_with('é') && cut.ends_with('y'), "{cut}");
+}

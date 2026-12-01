@@ -39,6 +39,12 @@ the `tinytex` command-line binary (`cli` feature): `compile`, `detect`,
 
 ### Fixed
 
+- The message of `TlmgrError::Command` now includes a bounded excerpt of the command's
+  stderr on the lines after its first, so a failed `tlmgr` call says why. The message of
+  `CompileError::PackageInstall` prints its reason as words (`no matching package`), not
+  as a Rust identifier. Failures that are not one process failing (no package found for the
+  log, the engine still asking after an install) are now `TlmgrError::Failed`, not a
+  `Command` error with an invented command line.
 - A compile whose package install, after the `update --self` retry, left every package
   missing now fails at once with `PackageInstall` and the cause of each package, in place of
   rerunning the engine and reporting that it "still asks for" them. The engine is rerun when
