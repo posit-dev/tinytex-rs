@@ -103,6 +103,13 @@ pub struct InstallProblem {
     pub exit_code: Option<i32>,
     /// A bounded excerpt of its stderr ([`stderr_excerpt`]).
     pub stderr: String,
+    /// The repository the call used, when its output names it.
+    #[serde(default)]
+    pub repository: Option<String>,
+    /// The TeX Live year of a frozen repository, read from the banner `tlmgr`
+    /// prints when the tree is an older release than the current one.
+    #[serde(default)]
+    pub frozen_year: Option<u32>,
 }
 
 impl InstallProblem {
@@ -118,7 +125,42 @@ impl InstallProblem {
             cause,
             exit_code,
             stderr: stderr_excerpt(stderr),
+            repository: None,
+            frozen_year: None,
         }
+    }
+
+    /// What happened and what the user can do, for a repository that served a
+    /// corrupt file or could not be reached; `None` for other causes.
+    pub fn advice(&self) -> Option<String> {
+        let repo = match &self.repository {
+            Some(r) => format!("the repository {r}"),
+            None => "the repository in use".to_owned(),
+        };
+        let what = match self.cause {
+            InstallCause::ChecksumMismatch => format!(
+                "{} served a corrupt or incomplete file, so tlmgr did not install it. A mirror \
+                 part way through an update does this",
+                capitalized(&repo)
+            ),
+            InstallCause::DownloadFailed => {
+                format!("Files could not be downloaded from {repo}. Check the network connection")
+            }
+            _ => return None,
+        };
+        let mut text = format!(
+            "{what}: try again later, or choose another repository for this run only by \
+             passing `--repository URL` to tlmgr (`Config::tlmgr_opts`)."
+        );
+        if let Some(year) = self.frozen_year {
+            text.push_str(&format!(
+                " TeX Live {year} is an older release, so the repository must be its frozen \
+                 archive: {} or the same path on another mirror listed at \
+                 https://tug.org/historic/.",
+                frozen_url(year)
+            ));
+        }
+        Some(text)
     }
 }
 
@@ -149,6 +191,49 @@ impl UpdateWarning {
             stderr: stderr_excerpt(stderr),
         }
     }
+}
+
+/// The frozen archive of a past TeX Live release on the TUG historic mirror.
+fn frozen_url(year: u32) -> String {
+    format!("https://ftp.math.utah.edu/pub/tex/historic/systems/texlive/{year}/tlnet-final")
+}
+
+fn capitalized(s: &str) -> String {
+    let mut chars = s.chars();
+    match chars.next() {
+        Some(c) => c.to_uppercase().chain(chars).collect(),
+        None => String::new(),
+    }
+}
+
+/// Where `tlmgr` names the repository it uses: the first stdout line of an
+/// action, or the failure to load its database.
+static REPOSITORY: LazyLock<Vec<Regex>> = LazyLock::new(|| {
+    let re = |r: &str| Regex::new(r).expect("valid regex");
+    vec![
+        re(r"(?m)^tlmgr: package repository (\S+)"),
+        re(r"could not get texlive\.tlpdb from: (\S+?)/tlpkg/texlive\.tlpdb"),
+        re(r"Cannot load TeX Live database from (\S+)"),
+        re(r"not a directory, not loading: (\S+)"),
+    ]
+});
+
+/// The repository a `tlmgr` call used, from its stdout or stderr.
+fn repository_named(stdout: &str, stderr: &str) -> Option<String> {
+    [stdout, stderr].iter().find_map(|text| {
+        REPOSITORY
+            .iter()
+            .find_map(|re| re.captures(text).map(|c| c[1].to_owned()))
+    })
+}
+
+/// The year of the frozen-repository banner in `stderr`.
+fn frozen_year(stderr: &str) -> Option<u32> {
+    stderr
+        .lines()
+        .find(|l| FROZEN_BANNER.is_match(l))
+        .and_then(|l| l.split_whitespace().nth(2))
+        .and_then(|y| y.parse().ok())
 }
 
 /// The most lines of a [`stderr_excerpt`].
@@ -294,7 +379,12 @@ pub(crate) fn cause_of(code: Option<i32>, stderr: &str) -> InstallCause {
 /// `code` with `stderr`: a line that names a package gives it its cause, and
 /// the rest take the cause of the whole call, or a silent rejection when it
 /// exited 0, or `Other`. One problem per cause, in the order first seen.
-pub(crate) fn classify(code: Option<i32>, stderr: &str, missing: &[String]) -> Vec<InstallProblem> {
+pub(crate) fn classify(
+    code: Option<i32>,
+    stdout: &str,
+    stderr: &str,
+    missing: &[String],
+) -> Vec<InstallProblem> {
     let text = without_banner(stderr);
     let mut cause_of_pkg: Vec<Option<InstallCause>> = vec![None; missing.len()];
     for line in text.lines() {
@@ -320,6 +410,12 @@ pub(crate) fn classify(code: Option<i32>, stderr: &str, missing: &[String]) -> V
             Some(pr) => pr.packages.push(p.clone()),
             None => problems.push(InstallProblem::new(vec![p.clone()], cause, code, stderr)),
         }
+    }
+    let repository = repository_named(stdout, stderr);
+    let year = frozen_year(stderr);
+    for pr in &mut problems {
+        pr.repository = repository.clone();
+        pr.frozen_year = year;
     }
     problems
 }
@@ -582,6 +678,7 @@ fn fmtutil_warning(code: Option<i32>, stderr: &str, cause: Option<&io::Error>) -
 /// One `tlmgr install` call: its exit status and stderr.
 struct InstallRun {
     code: Option<i32>,
+    stdout: String,
     stderr: String,
 }
 
@@ -967,7 +1064,7 @@ impl Tlmgr<'_> {
         out.problems = if out.failed.is_empty() {
             Vec::new()
         } else {
-            classify(last.code, &last.stderr, &out.failed)
+            classify(last.code, &last.stdout, &last.stderr, &out.failed)
         };
         if !out.failed.is_empty()
             && let Some((local, remote)) = self.entry.flags().too_old
@@ -977,13 +1074,14 @@ impl Tlmgr<'_> {
         Ok(out)
     }
 
-    /// `tlmgr install pkgs`: its exit status and stderr.
+    /// `tlmgr install pkgs`: its exit status and output.
     fn install_command(&self, pkgs: &[String]) -> Result<InstallRun, TlmgrError> {
         let mut args = vec!["install".to_owned()];
         args.extend(pkgs.iter().cloned());
         let out = self.exec(&self.tlmgr_spec(&args, true))?;
         Ok(InstallRun {
             code: out.status.code(),
+            stdout: String::from_utf8_lossy(&out.stdout).into_owned(),
             stderr: String::from_utf8_lossy(&out.stderr).into_owned(),
         })
     }

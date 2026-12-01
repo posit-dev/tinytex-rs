@@ -455,3 +455,67 @@ fn a_long_stderr_is_cut_to_its_last_lines() {
     assert!(cut.len() <= 2000, "{}", cut.len());
     assert!(cut.starts_with('é') && cut.ends_with('y'), "{cut}");
 }
+
+// ---------- what a corrupt or unreachable repository means ----------
+
+fn one_problem(test: &str, name: &str, reply: Reply) -> tinytex::InstallProblem {
+    let mut p = problems_for(test, &[name], reply);
+    assert_eq!(p.len(), 1, "{p:?}");
+    p.remove(0)
+}
+
+#[test]
+fn a_checksum_mismatch_names_the_repository_and_the_per_run_option() {
+    let p = one_problem("advice-checksum", "fakebad", fixture("pathrepo-bad"));
+    assert_eq!(p.repository.as_deref(), Some("<repo>"));
+    let advice = p.advice().expect("a checksum mismatch has advice");
+    assert!(advice.contains("<repo>"), "{advice}");
+    assert!(advice.contains("corrupt or incomplete"), "{advice}");
+    assert!(advice.contains("try again later"), "{advice}");
+    assert!(advice.contains("--repository URL"), "{advice}");
+    assert!(!advice.contains("option repository"), "{advice}");
+    assert!(
+        !advice.contains("tlnet-final"),
+        "no banner, so the tree is current: {advice}"
+    );
+}
+
+#[test]
+fn a_download_failure_names_the_repository_from_stderr() {
+    let p = one_problem("advice-download", "lipsum", fixture("download-unreachable"));
+    assert_eq!(p.repository.as_deref(), Some("http://127.0.0.1:9/tlnet"));
+    let advice = p.advice().expect("a download failure has advice");
+    assert!(advice.contains("http://127.0.0.1:9/tlnet"), "{advice}");
+    assert!(advice.contains("could not be downloaded"), "{advice}");
+    assert!(advice.contains("--repository URL"), "{advice}");
+}
+
+#[test]
+fn a_frozen_tree_is_pointed_at_the_archive_for_its_year() {
+    // The banner of `install-ok` (TeX Live 2025 is frozen) with the corrupt
+    // container lines of `pathrepo-bad`.
+    let stderr = format!(
+        "{}{}",
+        super::tlmgr_model::fixture_text("install-ok", "stderr"),
+        super::tlmgr_model::fixture_text("pathrepo-bad", "stderr"),
+    );
+    let reply = Reply::code(0)
+        .stdout(super::tlmgr_model::fixture_text("install-ok", "stdout"))
+        .stderr(stderr);
+    let p = one_problem("advice-frozen", "fakebad", reply);
+    assert_eq!(p.cause, InstallCause::ChecksumMismatch);
+    assert_eq!(
+        p.repository.as_deref(),
+        Some("https://ftp.math.utah.edu/pub/tex/historic/systems/texlive/2025/tlnet-final")
+    );
+    let advice = p.advice().unwrap();
+    assert!(advice.contains("TeX Live 2025"), "{advice}");
+    assert!(advice.contains("/2025/tlnet-final"), "{advice}");
+}
+
+#[test]
+fn only_repository_failures_have_advice() {
+    let p = one_problem("advice-none", "nosuch_zzz", fixture("install-nosuch"));
+    assert_eq!(p.cause, InstallCause::NotInRepository);
+    assert_eq!(p.advice(), None);
+}
