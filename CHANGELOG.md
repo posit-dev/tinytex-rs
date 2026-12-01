@@ -12,6 +12,12 @@ the `tinytex` command-line binary (`cli` feature): `compile`, `detect`,
 
 ### Changed
 
+- `Distribution::is_writable` is true when a file can be created in `<root>/tlpkg`, the
+  check tlmgr makes before it changes anything, for any TeX Live tree. It was R's
+  `tlmgr_writable()` proxy: TinyTeX only, and the `tlmgr` script opened for writing, which
+  passed a tree whose `tlpkg` is read-only. A tree with no `tlpkg` to probe is not writable.
+  `is_writable_with` passes the `tlpkg` directory to its probe. The CLI's default for
+  `--auto-install` follows.
 - `detect::find`, `find_with`, and `find_tinytex` return `Result<Option<Distribution>,
   DetectError>`, and `Compiler::auto` returns `Result<Compiler, DetectError>`. An explicit
   setting that names no usable TeX, `Config::install_dir` (from `TINYTEX_DIR` or set by code)
@@ -36,6 +42,16 @@ the `tinytex` command-line binary (`cli` feature): `compile`, `detect`,
 
 ### Added
 
+- A writability pre-flight. `Tlmgr::install`, and a compile before its `tlmgr search`
+  (which writes `tlpkg/texlive.tlpdb.main.*`), create and remove a file in `<root>/tlpkg`
+  first; on a read-only tree they fail at once with `TlmgrError::NotWritable` naming the
+  directory, where before three `tlmgr` calls and an engine rerun ended in a generic
+  install failure. A compile reports it as `PackageInstall` with an
+  `InstallCause::NoWritePermission` problem. It is skipped where tlmgr skips its own check
+  (`Config::usermode`, or `--usermode` or `--dry-run` in `Config::tlmgr_opts`) and when the
+  tree has no `tlpkg`. A root that is not known, such as a macOS `texbin`, is found by
+  canonicalizing the bin directory. New: `Tlmgr::check_writable`, `detect::dir_writable`,
+  and `Distribution::tlpkg_dir`. The CLI reports it with code `not_writable`, exit 3.
 - `InstallOutcome::problems` says why each package in `failed` is missing: one
   `InstallProblem` per `InstallCause` (no write permission, checksum mismatch, download
   failed, TeX Live too old, not in the repository, search failed, silent rejection, `tlmgr`

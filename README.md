@@ -104,7 +104,7 @@ fields and unknown `type` values; removing or retyping a field bumps `schema`.
 | 4 | cancelled, or the `--timeout` deadline passed |
 | 5 | the installed TeX Live is older than the remote repository |
 
-The `code` values are `no_tex_installation`, `invalid_setting`, `engine_not_found`, `latex_error`,
+The `code` values are `no_tex_installation`, `invalid_setting`, `not_writable`, `engine_not_found`, `latex_error`,
 `package_install`, `texlive_too_old`, `bibliography`, `index`, `no_output`,
 `invalid_request`, `cancelled`, `io` and `tlmgr`. The JSON shape is
 unstable until the first tagged release that another project pins.

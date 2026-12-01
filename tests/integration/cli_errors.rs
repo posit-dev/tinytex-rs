@@ -89,6 +89,19 @@ fn each_compile_error_variant_has_its_code_and_exit_code() {
             5,
         ),
         (
+            CompileError::PackageInstall {
+                reason: InstallFailure::InstallFailed,
+                source: TlmgrError::NotWritable {
+                    dir: "/tt/tlpkg".into(),
+                },
+                packages: vec![],
+                problems: vec![],
+                update_warnings: vec![],
+            },
+            "not_writable",
+            3,
+        ),
+        (
             CompileError::Bibliography {
                 engine: "bibtex".into(),
                 log_excerpt: String::new(),
@@ -141,6 +154,12 @@ fn a_tlmgr_error_is_code_tlmgr_with_exit_one() {
     assert_eq!(
         tlmgr_error_status(&TlmgrError::Interrupted),
         ("cancelled", 4)
+    );
+    assert_eq!(
+        tlmgr_error_status(&TlmgrError::NotWritable {
+            dir: "/tt/tlpkg".into()
+        }),
+        ("not_writable", 3)
     );
 }
 

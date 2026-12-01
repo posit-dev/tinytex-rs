@@ -215,6 +215,43 @@ fn is_executable(p: &Path) -> bool {
     p.is_file()
 }
 
+/// Whether this user can create a file in `dir`: a real create-and-remove
+/// probe, as tlmgr's own `dir_writable` does (`TLUtils.pm`), never a read
+/// of mode bits, which ACLs, read-only mounts, and uid 0 make wrong.
+pub fn dir_writable(dir: &Path) -> bool {
+    use std::io::Write;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    if !dir.is_dir() {
+        return false;
+    }
+    let seed = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.subsec_nanos());
+    for i in 0..100u32 {
+        let probe = dir.join(format!(
+            ".tinytex-write-probe-{}-{}",
+            std::process::id(),
+            seed.wrapping_add(i)
+        ));
+        match fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&probe)
+        {
+            Ok(mut f) => {
+                let written = f.write_all(b"\n").is_ok();
+                drop(f);
+                let _ = fs::remove_file(&probe);
+                return written;
+            }
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
+            Err(_) => return false,
+        }
+    }
+    false
+}
+
 /// The first `<dir>/bin/<arch>` that holds an executable `tlmgr`.
 ///
 /// A missing `<dir>` or `<dir>/bin` is `Ok(None)`; one that exists but cannot
@@ -380,15 +417,31 @@ impl Distribution {
             .is_ok_and(|t| TINYTEX_CNF.is_match(&t))
     }
 
-    /// R's `tlmgr_writable()`: TinyTeX, and the `tlmgr` script passes a real
-    /// write-access probe (opening it for writing, not a metadata check).
-    pub fn is_writable(&self) -> bool {
-        self.is_writable_with(&|p| fs::OpenOptions::new().write(true).open(p).is_ok())
+    /// `<root>/tlpkg`, where tlmgr checks that the installation can be
+    /// changed. A root that is not known (a macOS `texbin`) is taken from
+    /// the canonical `bin_dir`. `None` when no such directory exists: the
+    /// root is then a guess, and tlmgr's own check still applies.
+    pub fn tlpkg_dir(&self) -> Option<PathBuf> {
+        let root = self.root.clone().or_else(|| {
+            let canonical = fs::canonicalize(&self.bin_dir).ok()?;
+            Distribution::from_bin_dir(canonical).root
+        })?;
+        Some(root.join("tlpkg")).filter(|d| d.is_dir())
     }
 
-    /// [`Distribution::is_writable`] with the probe injected.
+    /// Whether this user can change the installation: a file can be created
+    /// in [`Distribution::tlpkg_dir`] ([`dir_writable`]), the check tlmgr
+    /// makes before it changes anything and the one
+    /// [`crate::Tlmgr::check_writable`] runs before an install. Any TeX Live
+    /// tree, not only TinyTeX. `false` when there is no `tlpkg` to probe.
+    pub fn is_writable(&self) -> bool {
+        self.is_writable_with(&dir_writable)
+    }
+
+    /// [`Distribution::is_writable`] with the probe injected; the probe
+    /// gets the `tlpkg` directory.
     pub fn is_writable_with(&self, probe: &dyn Fn(&Path) -> bool) -> bool {
-        self.is_tinytex() && probe(&self.tlmgr)
+        self.tlpkg_dir().is_some_and(|d| probe(&d))
     }
 
     /// The `version` file of a TinyTeX install, such as `v2026.01`.
