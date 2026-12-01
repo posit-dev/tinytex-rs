@@ -468,30 +468,68 @@ fn parse_tl_version_reads_year_and_date() {
 
 // ---- is_writable ----
 
-#[test]
-fn is_writable_needs_tinytex_and_a_passing_probe() {
-    let tmp = TempDir::new().unwrap();
-    let tt = Distribution::from_bin_dir(fake_install(&tmp.path().join("TinyTeX")));
-    let sys = Distribution::from_bin_dir(fake_install(&tmp.path().join("texlive")));
-    let probed = RefCell::new(Vec::new());
-    let yes = |p: &Path| {
-        probed.borrow_mut().push(p.to_path_buf());
-        true
-    };
-    assert!(tt.is_writable_with(&yes));
-    assert_eq!(probed.borrow().as_slice(), std::slice::from_ref(&tt.tlmgr));
-    assert!(!tt.is_writable_with(&|_| false));
-    assert!(!sys.is_writable_with(&|_| true), "not TinyTeX");
+/// `fake_install` plus `tlpkg`, returning the root.
+fn tree_with_tlpkg(root: &Path) -> PathBuf {
+    fake_install(root);
+    std::fs::create_dir_all(root.join("tlpkg")).unwrap();
+    root.to_path_buf()
 }
 
 #[test]
-fn is_writable_real_probe_checks_write_access_not_metadata() {
+fn is_writable_probes_tlpkg_for_any_tex_live_tree() {
     let tmp = TempDir::new().unwrap();
-    let d = Distribution::from_bin_dir(fake_install(&tmp.path().join("TinyTeX")));
+    // A TinyTeX and a system TeX Live alike: the same check as the
+    // pre-flight before an install, so the two cannot disagree.
+    for name in ["TinyTeX", "texlive"] {
+        let root = tree_with_tlpkg(&tmp.path().join(name));
+        let d = Distribution::from_bin_dir(root.join("bin").join("x86_64-linux"));
+        let probed = RefCell::new(Vec::new());
+        let yes = |p: &Path| {
+            probed.borrow_mut().push(p.to_path_buf());
+            true
+        };
+        assert!(d.is_writable_with(&yes), "{name}");
+        assert_eq!(probed.borrow().as_slice(), [root.join("tlpkg")], "{name}");
+        assert!(!d.is_writable_with(&|_| false), "{name}");
+    }
+    // No `tlpkg`: not writable, and nothing is probed.
+    let bare = Distribution::from_bin_dir(fake_install(&tmp.path().join("bare")));
+    assert!(!bare.is_writable_with(&|_| panic!("probed a missing tlpkg")));
+}
+
+#[test]
+fn is_writable_real_probe_creates_a_file_in_tlpkg() {
+    let tmp = TempDir::new().unwrap();
+    let root = tree_with_tlpkg(&tmp.path().join("TinyTeX"));
+    let d = Distribution::from_bin_dir(root.join("bin").join("x86_64-linux"));
     assert!(d.is_writable());
-    let missing = Distribution {
-        tlmgr: tmp.path().join("nope"),
-        ..d
-    };
-    assert!(!missing.is_writable());
+    let left: Vec<_> = std::fs::read_dir(root.join("tlpkg")).unwrap().collect();
+    assert!(left.is_empty(), "the probe file is removed: {left:?}");
+}
+
+/// The case the old proxy got wrong: a writable `tlmgr` script in a tree
+/// whose `tlpkg` is read-only.
+#[cfg(unix)]
+#[test]
+fn is_writable_is_false_for_a_read_only_tlpkg_with_a_writable_tlmgr() {
+    use std::os::unix::fs::PermissionsExt;
+    if running_as_root() {
+        eprintln!("skipped: running as root");
+        return;
+    }
+    let tmp = TempDir::new().unwrap();
+    let root = tree_with_tlpkg(&tmp.path().join("TinyTeX"));
+    let d = Distribution::from_bin_dir(root.join("bin").join("x86_64-linux"));
+    let tlpkg = root.join("tlpkg");
+    std::fs::set_permissions(&tlpkg, std::fs::Permissions::from_mode(0o555)).unwrap();
+    let writable = d.is_writable();
+    std::fs::set_permissions(&tlpkg, std::fs::Permissions::from_mode(0o755)).unwrap();
+    assert!(
+        std::fs::OpenOptions::new()
+            .write(true)
+            .open(&d.tlmgr)
+            .is_ok(),
+        "the tlmgr script itself is writable"
+    );
+    assert!(!writable);
 }

@@ -410,9 +410,10 @@ pub fn find_tinytex(cfg: &Config) -> Option<Distribution>;     // FILESYSTEM ONL
 pub fn find(cfg: &Config) -> Option<Distribution>;             // `cfg.prefer`: TinyTeX dir, else tlmgr on PATH
 impl Distribution {
     pub fn is_tinytex(&self) -> bool;                          // name, `.tinytex`, or fmtutil.cnf
-    pub fn is_writable(&self) -> bool;                         // R's `tlmgr_writable()`: is_tinytex() and the
-                                                               // `tlmgr` script passes a real access probe
-                                                               // (write test, not metadata); tests inject the probe
+    pub fn is_writable(&self) -> bool;                         // a file can be created in `<root>/tlpkg`, any
+                                                               // TeX Live tree (tlmgr's own check; replaced R's
+                                                               // TinyTeX-only `tlmgr_writable()` proxy in 0.2.0);
+                                                               // tests inject the probe
     pub fn installed_version(&self) -> Option<String>;         // the `version` file
     pub fn tex_live_year(&self, x: &dyn Exec) -> Option<u32>;  // spawns `tlmgr --version`
     pub fn command(&self, program: &str) -> CommandSpec;       // PATH-prepended; TEXLIVE_PREFER_OWN=1 for
@@ -709,7 +710,7 @@ Commands mirror the API modules:
 | `--input-path <dir>` (repeatable) | `input_paths` | | none (`latex-input-paths` is a Quarto YAML key) | none |
 | `--clean <never\|on-success\|always>`; `--no-clean` = `--clean never` | `clean` | | `--no-clean` | `clean` (`TRUE` = `always`) |
 | `--auto-install` | `auto_install = true` | | none (Quarto 1's default is on) | `install_packages = TRUE` |
-| `--no-auto-install` | `auto_install = false` (with neither flag the CLI sets `auto_install` from `Distribution::is_writable()`, as R does) | | `--no-auto-install` | `install_packages = FALSE` |
+| `--no-auto-install` | `auto_install = false` (with neither flag the CLI sets `auto_install` from `Distribution::is_writable()`, as R does, though the check is tlmgr's `tlpkg` probe for any tree, not R's TinyTeX-only one) | | `--no-auto-install` | `install_packages = FALSE` |
 | `--tlmgr-opt <arg>` (repeatable) | `Config.tlmgr_opts` (the `config` half of the printed `{request, config}`) | | `--tlmgr-opt=` | none |
 | `--tlmgr-update <auto\|never>` | `Config.tlmgr_update` | | none | `tinytex.tlmgr_update` |
 | `--prefer <tinytex\|system>` | `Config.prefer` | | `latex-tinytex` (YAML) | none |
@@ -768,6 +769,7 @@ paths, and a path never has its separators rewritten. Codes and exit codes:
 | `tinytex detect`: no installation found | `no_tex_installation` | 3 |
 | `tinytex detect`, `tlmgr`, `compile`: `DetectError::InvalidSetting` (an install directory or `tlmgr` path that names no usable TeX) | `invalid_setting` | 3 |
 | `tinytex detect`, `tlmgr`, `compile`: `DetectError::Unreadable` | `io` | 3 |
+| `TlmgrError::NotWritable`, and `PackageInstall` whose source it is (the writability pre-flight) | `not_writable` | 3 |
 
 A usage error exits 2 before any of these.
 

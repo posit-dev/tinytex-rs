@@ -4,7 +4,7 @@
 use std::collections::BTreeSet;
 use std::fs;
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Output;
 use std::sync::{Arc, LazyLock};
 
@@ -527,6 +527,13 @@ pub enum TlmgrError {
     TexLiveTooOld { local: u32, remote: u32 },
     #[error("interrupted")]
     Interrupted,
+    /// The installation cannot be changed by this user: a file could not be
+    /// created in `dir` (`<root>/tlpkg`, where tlmgr makes the same check).
+    #[error(
+        "no permission to change the TeX installation: `{}` is not writable",
+        dir.display()
+    )]
+    NotWritable { dir: PathBuf },
     #[error("could not parse the output of `tlmgr {what}`")]
     Unparseable { what: String, output: String },
     /// A failure that is not one process failing, such as an install that
@@ -561,6 +568,7 @@ impl TlmgrError {
             TlmgrError::Interrupted => "tlmgr.interrupted",
             TlmgrError::Unparseable { .. } => "tlmgr.unparseable",
             TlmgrError::Failed { .. } => "tlmgr.failed",
+            TlmgrError::NotWritable { .. } => "tlmgr.not_writable",
         })
     }
 }
@@ -778,6 +786,34 @@ impl Tlmgr<'_> {
     fn program(&self, name: &str) -> CommandSpec {
         let path = std::env::var_os("PATH");
         self.dist.command_for(name, self.windows, path.as_deref())
+    }
+
+    /// Whether `tlmgr` skips its own writability check for this
+    /// configuration: in user mode and in a dry run (`check_on_writable` in
+    /// `tlmgr.pl`). Getopt::Long takes one or two dashes, and `-n` is
+    /// `--dry-run`.
+    fn skips_writable_check(&self) -> bool {
+        self.cfg.usermode
+            || self.cfg.tlmgr_opts.iter().any(|o| {
+                let name = o.trim_start_matches('-');
+                let name = name.split('=').next().unwrap_or(name);
+                o.starts_with('-') && matches!(name, "usermode" | "user-mode" | "dry-run" | "n")
+            })
+    }
+
+    /// The pre-flight before anything that changes the installation: a file
+    /// can be created in `<root>/tlpkg` ([`crate::detect::dir_writable`]), or
+    /// [`TlmgrError::NotWritable`]. Skipped where tlmgr skips its own check,
+    /// and when the tree has no `tlpkg` to probe
+    /// ([`Distribution::tlpkg_dir`]).
+    pub fn check_writable(&self) -> Result<(), TlmgrError> {
+        if self.skips_writable_check() {
+            return Ok(());
+        }
+        match self.dist.tlpkg_dir() {
+            Some(dir) if !crate::detect::dir_writable(&dir) => Err(TlmgrError::NotWritable { dir }),
+            _ => Ok(()),
+        }
     }
 
     /// `tlmgr` with the configured global options in front of `args`.
@@ -1093,6 +1129,7 @@ impl Tlmgr<'_> {
         if missing.is_empty() {
             return Ok(out);
         }
+        self.check_writable()?;
 
         if self.cfg.tlmgr_update == TlmgrUpdate::Auto && !out.already_present.is_empty() {
             self.update_for_install(guard, &UpdateOpts::default(), true, &mut out)?;

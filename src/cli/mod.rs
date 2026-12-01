@@ -194,6 +194,10 @@ pub fn compile_error_status(e: &CompileError) -> (&'static str, i32) {
             reason: InstallFailure::TexLiveTooOld,
             ..
         } => ("texlive_too_old", 5),
+        CompileError::PackageInstall {
+            source: TlmgrError::NotWritable { .. },
+            ..
+        } => ("not_writable", 3),
         CompileError::PackageInstall { .. } => ("package_install", 1),
         CompileError::Bibliography { .. } => ("bibliography", 1),
         CompileError::Index { .. } => ("index", 1),
@@ -211,6 +215,7 @@ pub fn tlmgr_error_status(e: &TlmgrError) -> (&'static str, i32) {
     match e {
         TlmgrError::TexLiveTooOld { .. } => ("texlive_too_old", 5),
         TlmgrError::Interrupted => ("cancelled", 4),
+        TlmgrError::NotWritable { .. } => ("not_writable", 3),
         TlmgrError::Io(e) if e.kind() == io::ErrorKind::TimedOut => ("cancelled", 4),
         _ => ("tlmgr", 1),
     }

@@ -17,7 +17,7 @@ use crate::config::Config;
 use crate::detect::Distribution;
 use crate::exec::{CommandSpec, Event, Exec, Observer};
 use crate::log::{self, InstallFailure, SearchTerm};
-use crate::tlmgr::{InstallOutcome, Tlmgr, TlmgrError};
+use crate::tlmgr::{InstallCause, InstallOutcome, InstallProblem, Tlmgr, TlmgrError};
 
 use super::place::{aux_files, move_file, tweak_aux};
 use super::{
@@ -142,12 +142,24 @@ fn install_result(pkgs: &[String], attempt: Attempt) -> Result<(), CompileError>
                 TlmgrError::TexLiveTooOld { .. } => InstallFailure::TexLiveTooOld,
                 _ => InstallFailure::InstallFailed,
             },
+            problems: not_writable_problem(pkgs, &e).into_iter().collect(),
             source: e,
             packages: pkgs.to_vec(),
-            problems: Vec::new(),
             update_warnings: Vec::new(),
         }),
     }
+}
+
+/// The [`InstallCause::NoWritePermission`] problem of a failed pre-flight.
+fn not_writable_problem(pkgs: &[String], e: &TlmgrError) -> Option<InstallProblem> {
+    matches!(e, TlmgrError::NotWritable { .. }).then(|| {
+        InstallProblem::new(
+            pkgs.to_vec(),
+            InstallCause::NoWritePermission,
+            None,
+            &e.to_string(),
+        )
+    })
 }
 
 /// Why an install left every package missing: one `packages: cause` clause
@@ -357,6 +369,11 @@ impl<'a> Session<'a> {
         let Some(tlmgr) = &self.tlmgr else {
             return Ok(());
         };
+        // `search --global` writes the tree, so on a read-only one it would
+        // fail first and hide the cause.
+        if let Err(e) = tlmgr.check_writable() {
+            return install_result(&[], Attempt::Failed(e));
+        }
         self.emit(Event::Searching {
             term: SearchTerm::File(format!("/{tool}")),
         });
@@ -577,6 +594,12 @@ impl<'a> Session<'a> {
         let missfont = self.missfont();
         if log::missing_packages(&run.log, missfont.as_deref()).is_empty() {
             return Err(self.failure(run));
+        }
+        // Before the search, which writes the tree (see `install_tool`).
+        if let Some(tlmgr) = &self.tlmgr
+            && let Err(e) = tlmgr.check_writable()
+        {
+            return install_result(&[], Attempt::Failed(e));
         }
         let pkgs = self.packages_for(&run.log, missfont.as_deref())?;
         if pkgs.is_empty() {
