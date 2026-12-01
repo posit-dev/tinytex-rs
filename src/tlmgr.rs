@@ -33,6 +33,272 @@ pub struct InstallOutcome {
     pub failed: Vec<String>,
     /// Non-fatal `fmtutil` failures from format rebuilds the install ran.
     pub warnings: Vec<FmtutilWarning>,
+    /// Why the packages in `failed` are missing, from the last `tlmgr install`
+    /// that ran. Empty when `failed` is empty.
+    #[serde(default)]
+    pub problems: Vec<InstallProblem>,
+    /// The updates the install ran that failed. A failed update does not stop
+    /// the install; this keeps its cause for when the install fails too.
+    #[serde(default)]
+    pub update_warnings: Vec<UpdateWarning>,
+}
+
+/// Why a `tlmgr` install or update failed, read from its exit status and
+/// stderr.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum InstallCause {
+    /// The installation is not writable by this user.
+    NoWritePermission,
+    /// The repository served a file whose checksum is wrong.
+    ChecksumMismatch,
+    /// A file or the package database could not be downloaded.
+    DownloadFailed,
+    /// The local TeX Live is older than the repository.
+    TexLiveTooOld,
+    /// The repository has no such package.
+    NotInRepository,
+    /// `tlmgr search` failed.
+    SearchFailed,
+    /// `tlmgr` exited 0 but the package is not installed.
+    SilentRejection,
+    /// `tlmgr` itself must be updated first.
+    TlmgrOutdated,
+    /// None of the above.
+    Other,
+}
+
+/// Packages that one cause left missing.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct InstallProblem {
+    /// The packages this cause explains, a subset of [`InstallOutcome::failed`].
+    pub packages: Vec<String>,
+    pub cause: InstallCause,
+    /// The exit status of the `tlmgr install` call.
+    pub exit_code: Option<i32>,
+    /// A bounded excerpt of its stderr ([`stderr_excerpt`]).
+    pub stderr: String,
+}
+
+impl InstallProblem {
+    /// A problem; `stderr` is cut with [`stderr_excerpt`].
+    pub fn new(
+        packages: Vec<String>,
+        cause: InstallCause,
+        exit_code: Option<i32>,
+        stderr: &str,
+    ) -> Self {
+        Self {
+            packages,
+            cause,
+            exit_code,
+            stderr: stderr_excerpt(stderr),
+        }
+    }
+}
+
+/// A `tlmgr update` that an install ran and that failed.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct UpdateWarning {
+    /// The update's arguments, such as `["update", "--self"]`.
+    pub args: Vec<String>,
+    pub cause: InstallCause,
+    pub exit_code: Option<i32>,
+    /// A bounded excerpt of its stderr ([`stderr_excerpt`]).
+    pub stderr: String,
+}
+
+impl UpdateWarning {
+    /// A warning; `stderr` is cut with [`stderr_excerpt`].
+    pub fn new(
+        args: Vec<String>,
+        cause: InstallCause,
+        exit_code: Option<i32>,
+        stderr: &str,
+    ) -> Self {
+        Self {
+            args,
+            cause,
+            exit_code,
+            stderr: stderr_excerpt(stderr),
+        }
+    }
+}
+
+/// The most lines of a [`stderr_excerpt`].
+const EXCERPT_LINES: usize = 20;
+/// The most bytes of a [`stderr_excerpt`].
+const EXCERPT_BYTES: usize = 2000;
+
+/// A bounded excerpt of a `tlmgr` stderr, for messages: line endings become
+/// LF, the frozen-repository banner (not an error) is dropped, and the last
+/// 20 lines are kept, at most 2000 bytes, cut at a character boundary.
+pub fn stderr_excerpt(stderr: &str) -> String {
+    let text = without_banner(&stderr.replace("\r\n", "\n"));
+    let lines: Vec<&str> = text.trim_matches('\n').lines().collect();
+    let tail = lines[lines.len().saturating_sub(EXCERPT_LINES)..].join("\n");
+    if tail.len() <= EXCERPT_BYTES {
+        return tail;
+    }
+    let mut start = tail.len() - EXCERPT_BYTES;
+    while !tail.is_char_boundary(start) {
+        start += 1;
+    }
+    tail[start..].to_owned()
+}
+
+/// The first line of the banner that every call against a frozen repository
+/// prints on stderr (fixture `install-ok`).
+static FROZEN_BANNER: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^TeX Live \d{4} is frozen\s*$").expect("valid regex"));
+
+/// `text` without the frozen-repository banner: from its first line through
+/// the `https://tug.org/texlive` line that ends it, and the blank line after.
+fn without_banner(text: &str) -> String {
+    let mut out = Vec::new();
+    let mut lines = text.lines();
+    while let Some(line) = lines.next() {
+        if !FROZEN_BANNER.is_match(line) {
+            out.push(line);
+            continue;
+        }
+        for l in lines.by_ref() {
+            if l.trim().starts_with("https://tug.org/texlive") {
+                break;
+            }
+        }
+        if let Some(next) = lines.next()
+            && !next.trim().is_empty()
+        {
+            out.push(next);
+        }
+    }
+    out.join("\n")
+}
+
+/// Per-package failure lines in `tlmgr install` stderr, with the cause each
+/// one means. The capture is a package name or the path of its container.
+static PACKAGE_FAILURES: LazyLock<Vec<(Regex, InstallCause)>> = LazyLock::new(|| {
+    let re = |r: &str| Regex::new(r).expect("valid regex");
+    vec![
+        // `tlmgr.pl` (fixture `install-nosuch`).
+        (
+            re(r"package (\S+) not present in repository"),
+            InstallCause::NotInRepository,
+        ),
+        // `TLUtils::check_file_and_remove` (fixture `pathrepo-bad`).
+        (
+            re(r"checksums differ for (\S+?):?$"),
+            InstallCause::ChecksumMismatch,
+        ),
+        (
+            re(r"removing (\S+), sizes differ"),
+            InstallCause::ChecksumMismatch,
+        ),
+        // `TLPDB::_install_data`, reporting `TLUtils::unpack`'s reason.
+        (
+            re(r"consistency checks failed for (\S+)"),
+            InstallCause::ChecksumMismatch,
+        ),
+        (
+            re(r"\(check_file_and_remove failed\) for (\S+)"),
+            InstallCause::ChecksumMismatch,
+        ),
+        (
+            re(r"\(download_file failed\) for (\S+)"),
+            InstallCause::DownloadFailed,
+        ),
+        // `TLPDB::not_virtual_install_package`, a local repository without
+        // the container (fixture `local-good`).
+        (
+            re(r"cannot find package (\S+?)\.tar\."),
+            InstallCause::DownloadFailed,
+        ),
+    ]
+});
+
+/// A package name, or the path of its container (`<url>/archive/NAME.tar.xz`,
+/// `NAME.r1234.tar.xz`, `NAME.doc.tar.xz`), as one of `missing`: the longest
+/// name the container's stem equals or starts with followed by a dot.
+fn package_named<'a>(text: &str, missing: &'a [String]) -> Option<&'a String> {
+    let base = text.rsplit(['/', '\\']).next().unwrap_or(text);
+    let stem = base.split(".tar.").next().unwrap_or(base);
+    missing
+        .iter()
+        .filter(|p| stem == p.as_str() || stem.starts_with(&format!("{p}.")))
+        .max_by_key(|p| p.len())
+}
+
+/// The cause that `text` gives for a whole `tlmgr` call, when it names one.
+fn whole_cause(text: &str) -> Option<InstallCause> {
+    if text.contains("tlmgr itself needs to be updated") {
+        Some(InstallCause::TlmgrOutdated)
+    } else if text.contains("have permission to change the installation") {
+        Some(InstallCause::NoWritePermission)
+    } else if TOO_OLD.is_match(text) {
+        Some(InstallCause::TexLiveTooOld)
+    } else if text.contains("could not get texlive.tlpdb")
+        || text.contains("Cannot load TeX Live database")
+    {
+        Some(InstallCause::DownloadFailed)
+    } else {
+        None
+    }
+}
+
+/// The cause of a failed `tlmgr` call that names no package, such as an
+/// update.
+pub(crate) fn cause_of(code: Option<i32>, stderr: &str) -> InstallCause {
+    let text = without_banner(stderr);
+    whole_cause(&text)
+        .or_else(|| {
+            PACKAGE_FAILURES
+                .iter()
+                .find(|(re, _)| text.lines().any(|l| re.is_match(l)))
+                .map(|(_, cause)| *cause)
+        })
+        .unwrap_or(if code == Some(0) {
+            InstallCause::SilentRejection
+        } else {
+            InstallCause::Other
+        })
+}
+
+/// Why each of `missing` is still missing after a `tlmgr install` that exited
+/// `code` with `stderr`: a line that names a package gives it its cause, and
+/// the rest take the cause of the whole call, or a silent rejection when it
+/// exited 0, or `Other`. One problem per cause, in the order first seen.
+pub(crate) fn classify(code: Option<i32>, stderr: &str, missing: &[String]) -> Vec<InstallProblem> {
+    let text = without_banner(stderr);
+    let mut cause_of_pkg: Vec<Option<InstallCause>> = vec![None; missing.len()];
+    for line in text.lines() {
+        for (re, cause) in PACKAGE_FAILURES.iter() {
+            let Some(name) = re.captures(line).and_then(|c| c.get(1)) else {
+                continue;
+            };
+            if let Some(p) = package_named(name.as_str(), missing) {
+                let i = missing.iter().position(|m| m == p).expect("from missing");
+                cause_of_pkg[i].get_or_insert(*cause);
+            }
+        }
+    }
+    let rest = whole_cause(&text).unwrap_or(if code == Some(0) {
+        InstallCause::SilentRejection
+    } else {
+        InstallCause::Other
+    });
+    let mut problems: Vec<InstallProblem> = Vec::new();
+    for (p, cause) in missing.iter().zip(cause_of_pkg) {
+        let cause = cause.unwrap_or(rest);
+        match problems.iter_mut().find(|pr| pr.cause == cause) {
+            Some(pr) => pr.packages.push(p.clone()),
+            None => problems.push(InstallProblem::new(vec![p.clone()], cause, code, stderr)),
+        }
+    }
+    problems
 }
 
 /// What [`Tlmgr::info`] found.
@@ -267,6 +533,35 @@ fn fmtutil_warning(code: Option<i32>, stderr: &str, cause: Option<&io::Error>) -
         ),
         exit_code: code,
     }
+}
+
+/// One `tlmgr install` call: its exit status and stderr.
+struct InstallRun {
+    code: Option<i32>,
+    stderr: String,
+}
+
+impl InstallRun {
+    /// Whether the exit status is one `tlmgr` install accepts (0, or 255 as
+    /// Quarto 1 tolerates).
+    fn accepted(&self) -> bool {
+        matches!(self.code, Some(0) | Some(255))
+    }
+}
+
+/// The arguments of `tlmgr update` for `opts`, after the global options.
+fn update_args(opts: &UpdateOpts, usermode: bool) -> Vec<String> {
+    let mut args = vec!["update".to_owned()];
+    if opts.self_only {
+        args.push("--self".to_owned());
+    } else if opts.all {
+        args.push("--all".to_owned());
+        if !usermode {
+            args.push("--self".to_owned());
+        }
+    }
+    args.extend(opts.more_args.iter().cloned());
+    args
 }
 
 /// Single-quotes a string for `sh`.
@@ -574,20 +869,19 @@ impl Tlmgr<'_> {
                 of: missing.len(),
             });
         }
-        let accepted = self.install_command(pkgs)?;
+        let mut last = self.install_command(pkgs)?;
         let mut now = self.installed_among(pkgs)?;
         self.announce(&before, &now);
 
         let incomplete = |now: &BTreeSet<String>| pkgs.iter().any(|p| !now.contains(p));
-        if !accepted || incomplete(&now) {
+        if !last.accepted() || incomplete(&now) {
             let retry = UpdateOpts {
                 all: false,
                 self_only: true,
                 ..UpdateOpts::default()
             };
             if self.update_for_install(guard, &retry, false, &mut out)? {
-                let accepted_again = self.install_command(pkgs)?;
-                let _ = accepted_again;
+                last = self.install_command(pkgs)?;
                 let after = self.installed_among(pkgs)?;
                 self.announce(&now, &after);
                 now = after;
@@ -604,6 +898,11 @@ impl Tlmgr<'_> {
             .filter(|p| !now.contains(*p))
             .cloned()
             .collect();
+        out.problems = if out.failed.is_empty() {
+            Vec::new()
+        } else {
+            classify(last.code, &last.stderr, &out.failed)
+        };
         if !out.failed.is_empty()
             && let Some((local, remote)) = self.entry.flags().too_old
         {
@@ -612,13 +911,15 @@ impl Tlmgr<'_> {
         Ok(out)
     }
 
-    /// `tlmgr install pkgs`; whether the exit status is one `tlmgr` install
-    /// accepts (0, or 255 as Quarto 1 tolerates).
-    fn install_command(&self, pkgs: &[String]) -> Result<bool, TlmgrError> {
+    /// `tlmgr install pkgs`: its exit status and stderr.
+    fn install_command(&self, pkgs: &[String]) -> Result<InstallRun, TlmgrError> {
         let mut args = vec!["install".to_owned()];
         args.extend(pkgs.iter().cloned());
         let out = self.exec(&self.tlmgr_spec(&args, true))?;
-        Ok(matches!(out.status.code(), Some(0) | Some(255)))
+        Ok(InstallRun {
+            code: out.status.code(),
+            stderr: String::from_utf8_lossy(&out.stderr).into_owned(),
+        })
     }
 
     fn announce(&self, before: &BTreeSet<String>, after: &BTreeSet<String>) {
@@ -645,8 +946,21 @@ impl Tlmgr<'_> {
             }
             Ok(_) => Ok(false),
             Err(TlmgrError::Interrupted) => Err(TlmgrError::Interrupted),
-            // R ignores a failed update and installs anyway.
-            Err(_) => Ok(true),
+            // R ignores a failed update and installs anyway; the failure is
+            // kept, for when the install fails too.
+            Err(e) => {
+                let (code, stderr) = match &e {
+                    TlmgrError::Command { code, stderr, .. } => (*code, stderr.clone()),
+                    other => (None, other.to_string()),
+                };
+                out.update_warnings.push(UpdateWarning::new(
+                    update_args(opts, self.cfg.usermode),
+                    cause_of(code, &stderr),
+                    code,
+                    &stderr,
+                ));
+                Ok(true)
+            }
         }
     }
 
@@ -679,17 +993,7 @@ impl Tlmgr<'_> {
             return Ok(UpdateOutcome::Skipped);
         }
 
-        let mut args = vec!["update".to_owned()];
-        let with_self = !self.cfg.usermode;
-        if opts.self_only {
-            args.push("--self".to_owned());
-        } else if opts.all {
-            args.push("--all".to_owned());
-            if with_self {
-                args.push("--self".to_owned());
-            }
-        }
-        args.extend(opts.more_args.iter().cloned());
+        let args = update_args(opts, self.cfg.usermode);
         if args.iter().any(|a| a == "--self") {
             self.emit(Event::UpdatingTlmgr);
         }

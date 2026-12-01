@@ -32,5 +32,6 @@ pub mod tlmgr;
 pub mod tlmgr_cancel;
 pub mod tlmgr_fixtures;
 pub mod tlmgr_info;
+pub mod tlmgr_install_failures;
 pub mod tlmgr_lock;
 pub mod tlmgr_model;

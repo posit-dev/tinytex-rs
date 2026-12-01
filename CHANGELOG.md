@@ -21,6 +21,22 @@ the `tinytex` command-line binary (`cli` feature): `compile`, `detect`,
   installed no longer makes perl print warnings on every run. Engines and other tools keep
   the caller's locale.
 
+### Added
+
+- `InstallOutcome::problems` says why each package in `failed` is missing: one
+  `InstallProblem` per `InstallCause` (no write permission, checksum mismatch, download
+  failed, TeX Live too old, not in the repository, search failed, silent rejection, `tlmgr`
+  outdated, or other), with the packages, the exit status, and a bounded excerpt of the last
+  `tlmgr install`'s stderr. The cause is read from the captured real `tlmgr` text; the
+  frozen-repository banner is ignored. An install that exits 0 and installs nothing is a
+  silent rejection.
+- `InstallOutcome::update_warnings` keeps each `tlmgr update` an install ran that failed
+  (`UpdateWarning`: its arguments, cause, exit status, and stderr excerpt). A failed update
+  still does not stop the install. Both new fields default when absent, so JSON from an
+  earlier version still deserializes.
+- `stderr_excerpt`, the bound every excerpt uses: the last 20 lines, at most 2000 bytes,
+  without the frozen-repository banner.
+
 ### Fixed
 
 - `missing_packages` no longer reports a loaded tikz library when the log has some other tikz error, and no longer reports `l3backend` for an ordinary undefined control sequence. Both narrow the upstream R behavior: the tikz matcher reads the library the error names, and the `l3backend` matcher needs an L3 internal name (`\__`, `\@@_`) in the error's context.

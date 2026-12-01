@@ -1,0 +1,300 @@
+//! What the caller of `Tlmgr::install` sees when an install fails: the cause,
+//! the packages, and the stderr of each failed `tlmgr` call, from captured
+//! real replies (robustness plan, Phase 2).
+
+use tinytex::test_support::Reply;
+use tinytex::{Config, InstallCause, NullObserver, Tlmgr, TlmgrError};
+
+use super::tlmgr_model::{fake, fixture, model};
+
+fn pkgs(names: &[&str]) -> Vec<String> {
+    names.iter().map(|s| (*s).to_owned()).collect()
+}
+
+fn dist(name: &str) -> tinytex::Distribution {
+    super::tlmgr_model::dist(&format!("install-failures-{name}"))
+}
+
+#[test]
+fn an_install_that_exits_0_but_leaves_the_package_missing_is_a_checksum_mismatch() {
+    let d = dist("checksum");
+    let m = model(&[], &["fakebad"], &[(0, false), (0, false)]);
+    let x = fake(&m);
+    m.raw("install", fixture("pathrepo-bad"));
+    m.raw("install", fixture("pathrepo-bad"));
+    let cfg = Config::default();
+    let out = Tlmgr::new(&d, &cfg, &x, &NullObserver)
+        .install(&pkgs(&["fakebad"]))
+        .unwrap();
+    assert_eq!(out.failed, ["fakebad"]);
+    assert_eq!(out.problems.len(), 1, "{:?}", out.problems);
+    let p = &out.problems[0];
+    assert_eq!(p.cause, InstallCause::ChecksumMismatch);
+    assert_eq!(p.packages, ["fakebad"]);
+    assert_eq!(p.exit_code, Some(0));
+    assert!(p.stderr.contains("checksums differ"), "{}", p.stderr);
+}
+
+#[test]
+fn an_install_that_exits_1_names_the_package_not_in_the_repository() {
+    let d = dist("nosuch");
+    let m = model(&[], &[], &[(1, false), (1, false)]);
+    let x = fake(&m);
+    m.raw("install", fixture("install-nosuch"));
+    m.raw("install", fixture("install-nosuch"));
+    let cfg = Config::default();
+    let out = Tlmgr::new(&d, &cfg, &x, &NullObserver)
+        .install(&pkgs(&["nosuch_zzz"]))
+        .unwrap();
+    assert_eq!(out.failed, ["nosuch_zzz"]);
+    assert_eq!(out.problems.len(), 1, "{:?}", out.problems);
+    let p = &out.problems[0];
+    assert_eq!(p.cause, InstallCause::NotInRepository);
+    assert_eq!(p.packages, ["nosuch_zzz"]);
+    assert_eq!(p.exit_code, Some(1));
+    assert!(
+        p.stderr.contains("not present in repository"),
+        "{}",
+        p.stderr
+    );
+    assert!(
+        !p.stderr.contains("is frozen"),
+        "the frozen-repository banner is not part of the excerpt: {}",
+        p.stderr
+    );
+}
+
+#[test]
+fn an_install_that_exits_2_for_permission_reports_no_write_permission() {
+    let d = dist("readonly");
+    let m = model(&[], &["lipsum"], &[(2, false), (2, false)]);
+    let x = fake(&m);
+    m.raw("install", fixture("install-readonly"));
+    m.raw("install", fixture("install-readonly"));
+    let cfg = Config::default();
+    let out = Tlmgr::new(&d, &cfg, &x, &NullObserver)
+        .install(&pkgs(&["lipsum"]))
+        .unwrap();
+    assert_eq!(out.failed, ["lipsum"]);
+    assert_eq!(out.problems.len(), 1, "{:?}", out.problems);
+    let p = &out.problems[0];
+    assert_eq!(p.cause, InstallCause::NoWritePermission);
+    assert_eq!(p.packages, ["lipsum"]);
+    assert_eq!(p.exit_code, Some(2));
+    assert!(p.stderr.contains("don't have permission"), "{}", p.stderr);
+}
+
+#[test]
+fn a_failed_update_self_is_kept_as_a_warning_when_the_install_then_succeeds() {
+    let d = dist("update-fails-install-ok");
+    let m = model(&[], &["a"], &[(1, false), (0, true)]);
+    let x = fake(&m);
+    m.raw("update", fixture("update-self-unreachable"));
+    let cfg = Config::default();
+    let out = Tlmgr::new(&d, &cfg, &x, &NullObserver)
+        .install(&pkgs(&["a"]))
+        .unwrap();
+    assert_eq!(x.count("tlmgr install"), 2, "the install ran again");
+    assert_eq!(out.installed, ["a"]);
+    assert!(out.failed.is_empty() && out.problems.is_empty());
+    assert_eq!(out.update_warnings.len(), 1, "{:?}", out.update_warnings);
+    let w = &out.update_warnings[0];
+    assert_eq!(w.args, ["update", "--self"]);
+    assert_eq!(w.cause, InstallCause::DownloadFailed);
+    assert_eq!(w.exit_code, Some(1));
+    assert!(
+        w.stderr.contains("could not get texlive.tlpdb"),
+        "{}",
+        w.stderr
+    );
+}
+
+#[test]
+fn when_update_self_and_the_install_both_fail_both_stderr_texts_are_kept() {
+    let d = dist("update-fails-install-fails");
+    let m = model(&[], &[], &[(1, false), (1, false)]);
+    let x = fake(&m);
+    m.raw("update", fixture("update-self-unreachable"));
+    m.raw("install", fixture("install-nosuch"));
+    m.raw("install", fixture("install-nosuch"));
+    let cfg = Config::default();
+    let out = Tlmgr::new(&d, &cfg, &x, &NullObserver)
+        .install(&pkgs(&["nosuch_zzz"]))
+        .unwrap();
+    assert_eq!(out.failed, ["nosuch_zzz"]);
+    assert_eq!(out.problems.len(), 1, "{:?}", out.problems);
+    assert!(out.problems[0].stderr.contains("not present in repository"));
+    assert_eq!(out.update_warnings.len(), 1, "{:?}", out.update_warnings);
+    assert!(
+        out.update_warnings[0]
+            .stderr
+            .contains("could not get texlive.tlpdb")
+    );
+}
+
+#[test]
+fn an_interrupted_install_is_interrupted_and_never_a_silent_rejection() {
+    // `exec` tests `interrupted()` before anything reads the reply, so an
+    // install that exits 0, installs nothing, and is interrupted is reported
+    // as an interruption, not classified.
+    let d = dist("interrupted");
+    let m = model(&[], &["a"], &[(0, false)]);
+    let x = fake(&m);
+    m.raw("install", Reply::ok().interrupts());
+    let cfg = Config::default();
+    let err = Tlmgr::new(&d, &cfg, &x, &NullObserver)
+        .install(&pkgs(&["a"]))
+        .unwrap_err();
+    assert!(matches!(err, TlmgrError::Interrupted), "{err:?}");
+}
+
+// ---------- the cause of each captured failure ----------
+
+/// The problems of an install of `names` whose every `tlmgr install` call
+/// answers `reply` and installs nothing.
+fn problems_for(test: &str, names: &[&str], reply: Reply) -> Vec<tinytex::InstallProblem> {
+    let d = dist(test);
+    let code = reply_code(&reply);
+    let m = model(&[], names, &[(code, false), (code, false)]);
+    let x = fake(&m);
+    m.raw("install", reply.clone());
+    m.raw("install", reply);
+    let cfg = Config::default();
+    let out = Tlmgr::new(&d, &cfg, &x, &NullObserver)
+        .install(&pkgs(names))
+        .unwrap();
+    assert_eq!(out.failed, pkgs(names));
+    out.problems
+}
+
+fn reply_code(reply: &Reply) -> i32 {
+    reply.status_code()
+}
+
+fn causes(problems: &[tinytex::InstallProblem]) -> Vec<(InstallCause, Vec<String>)> {
+    problems
+        .iter()
+        .map(|p| (p.cause, p.packages.clone()))
+        .collect()
+}
+
+#[test]
+fn an_unreachable_repository_is_a_download_failure() {
+    let p = problems_for("unreachable", &["lipsum"], fixture("download-unreachable"));
+    assert_eq!(
+        causes(&p),
+        [(InstallCause::DownloadFailed, pkgs(&["lipsum"]))]
+    );
+}
+
+#[test]
+fn a_missing_repository_is_a_download_failure() {
+    let p = problems_for("repo-missing", &["lipsum"], fixture("repo-missing"));
+    assert_eq!(
+        causes(&p),
+        [(InstallCause::DownloadFailed, pkgs(&["lipsum"]))]
+    );
+}
+
+#[test]
+fn a_repository_without_the_container_is_a_download_failure_though_tlmgr_exits_0() {
+    let p = problems_for("local-good", &["fakegood"], fixture("local-good"));
+    assert_eq!(
+        causes(&p),
+        [(InstallCause::DownloadFailed, pkgs(&["fakegood"]))]
+    );
+}
+
+#[test]
+fn an_outdated_tlmgr_is_its_own_cause() {
+    let p = problems_for("outdated", &["animate"], fixture("install-tlmgr-outdated"));
+    assert_eq!(
+        causes(&p),
+        [(InstallCause::TlmgrOutdated, pkgs(&["animate"]))]
+    );
+}
+
+#[test]
+fn an_unrecognized_failure_is_other_and_keeps_its_stderr() {
+    let p = problems_for(
+        "other",
+        &["a"],
+        Reply::code(1).stderr("tlmgr: something nobody has seen before\n"),
+    );
+    assert_eq!(causes(&p), [(InstallCause::Other, pkgs(&["a"]))]);
+    assert_eq!(p[0].stderr, "tlmgr: something nobody has seen before");
+}
+
+#[test]
+fn the_frozen_repository_banner_is_never_a_cause() {
+    // The stderr of a successful install is the banner alone; an install that
+    // exits 0 with it and installs nothing is a silent rejection.
+    for name in ["install-ok", "install-present", "install-again"] {
+        let p = problems_for(&format!("banner-{name}"), &["a"], fixture(name));
+        assert_eq!(
+            causes(&p),
+            [(InstallCause::SilentRejection, pkgs(&["a"]))],
+            "{name}"
+        );
+        assert_eq!(p[0].stderr, "", "{name}: the excerpt drops the banner");
+    }
+}
+
+#[test]
+fn a_silent_rejection_names_only_the_packages_still_missing() {
+    // A platform-suffixed name is reported by `tlmgr info` under the name
+    // requested (checked against a real tree, 2026-12-01), so it counts as
+    // installed and only the other name is rejected.
+    let d = dist("silent-mixed");
+    let m = model(&[], &["kpathsea.universal-darwin"], &[(0, true), (0, true)]);
+    let x = fake(&m);
+    let cfg = Config::default();
+    let out = Tlmgr::new(&d, &cfg, &x, &NullObserver)
+        .install(&pkgs(&["kpathsea.universal-darwin", "fakebad"]))
+        .unwrap();
+    assert_eq!(out.installed, ["kpathsea.universal-darwin"]);
+    assert_eq!(out.failed, ["fakebad"]);
+    assert_eq!(
+        causes(&out.problems),
+        [(InstallCause::NotInRepository, pkgs(&["fakebad"]))],
+        "the model names an uninstallable package as not present"
+    );
+
+    let d = dist("silent-mixed-0");
+    let m = model(&[], &["kpathsea.universal-darwin"], &[(0, true), (0, true)]);
+    let x = fake(&m);
+    // Exit 0 with only the banner, as a real silent rejection replies.
+    m.raw("install", fixture("install-ok"));
+    m.raw("install", fixture("install-ok"));
+    let out = Tlmgr::new(&d, &cfg, &x, &NullObserver)
+        .install(&pkgs(&["kpathsea.universal-darwin", "fakebad"]))
+        .unwrap();
+    assert_eq!(out.failed, ["fakebad"]);
+    assert_eq!(
+        causes(&out.problems),
+        [(InstallCause::SilentRejection, pkgs(&["fakebad"]))]
+    );
+}
+
+#[test]
+fn each_package_takes_the_cause_its_own_line_gives() {
+    // Two lines from captured replies in one stderr: a corrupt container for
+    // one package and an unknown name for the other.
+    let stderr = format!(
+        "{}{}",
+        super::tlmgr_model::fixture_text("pathrepo-bad", "stderr"),
+        "tlmgr install: package nosuch_zzz not present in repository.\n"
+    );
+    let p = problems_for(
+        "two-causes",
+        &["fakebad", "nosuch_zzz"],
+        Reply::code(1).stderr(stderr),
+    );
+    assert_eq!(
+        causes(&p),
+        [
+            (InstallCause::ChecksumMismatch, pkgs(&["fakebad"])),
+            (InstallCause::NotInRepository, pkgs(&["nosuch_zzz"])),
+        ]
+    );
+}

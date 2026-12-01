@@ -60,6 +60,11 @@ impl Reply {
         }
     }
 
+    /// The exit status this reply gives.
+    pub fn status_code(&self) -> i32 {
+        self.code
+    }
+
     pub fn stdout(mut self, text: impl Into<String>) -> Self {
         self.stdout = text.into().into_bytes();
         self
