@@ -114,7 +114,18 @@ fn no_match_when_the_search_finds_nothing() {
     )
     .unwrap_err()
     {
-        CompileError::PackageInstall { reason, .. } => assert_eq!(reason, InstallFailure::NoMatch),
+        e @ CompileError::PackageInstall { .. } => {
+            let text = e.to_string();
+            let CompileError::PackageInstall { reason, source } = e else {
+                unreachable!()
+            };
+            assert_eq!(reason, InstallFailure::NoMatch);
+            assert!(matches!(source, TlmgrError::Failed { .. }), "{source:?}");
+            assert_eq!(
+                text,
+                "package installation failed (no matching package): no package contains the files the log asks for"
+            );
+        }
         other => panic!("{other:?}"),
     }
 }

@@ -407,7 +407,7 @@ impl std::fmt::Display for FmtutilWarning {
 pub enum TlmgrError {
     #[error("could not run a command: {0}")]
     Io(#[from] io::Error),
-    #[error("`{program} {}` failed ({})", args.join(" "), match code { Some(c) => format!("exit status {c}"), None => "no exit status".to_owned() })]
+    #[error("{}", command_failure(program, args, *code, stderr))]
     Command {
         program: String,
         args: Vec<String>,
@@ -424,6 +424,22 @@ pub enum TlmgrError {
     /// left every package missing.
     #[error("{message}")]
     Failed { message: String },
+}
+
+/// The text of [`TlmgrError::Command`]: the command and its status, then the
+/// [`stderr_excerpt`] on the following lines when there is one.
+fn command_failure(program: &str, args: &[String], code: Option<i32>, stderr: &str) -> String {
+    let status = match code {
+        Some(c) => format!("exit status {c}"),
+        None => "no exit status".to_owned(),
+    };
+    let head = format!("`{program} {}` failed ({status})", args.join(" "));
+    let excerpt = stderr_excerpt(stderr);
+    if excerpt.trim().is_empty() {
+        head
+    } else {
+        format!("{head}\n{excerpt}")
+    }
 }
 
 impl TlmgrError {

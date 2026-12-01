@@ -118,15 +118,6 @@ fn text(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
 }
 
-fn synthetic(args: &[&str], message: String) -> TlmgrError {
-    TlmgrError::Command {
-        program: "tlmgr".to_owned(),
-        args: args.iter().map(|a| (*a).to_owned()).collect(),
-        code: None,
-        stderr: message,
-    }
-}
-
 /// Why an install left every package missing: one `packages: cause` clause
 /// per problem.
 fn nothing_installed(out: &InstallOutcome) -> String {
@@ -536,10 +527,9 @@ impl<'a> Session<'a> {
         if pkgs.is_empty() {
             return Err(CompileError::PackageInstall {
                 reason: InstallFailure::NoMatch,
-                source: synthetic(
-                    &["search", "--file", "--global"],
-                    "no package contains the files the log asks for".to_owned(),
-                ),
+                source: TlmgrError::Failed {
+                    message: "no package contains the files the log asks for".to_owned(),
+                },
             });
         }
         match self.attempt(&pkgs)? {
@@ -556,13 +546,12 @@ impl<'a> Session<'a> {
             Attempt::Ran(_) => Ok(()),
             Attempt::Skipped => Err(CompileError::PackageInstall {
                 reason: InstallFailure::InstallFailed,
-                source: synthetic(
-                    &["install"],
-                    format!(
+                source: TlmgrError::Failed {
+                    message: format!(
                         "the engine still asks for {} after an install attempt",
                         pkgs.join(", ")
                     ),
-                ),
+                },
             }),
             Attempt::Failed(e) => Err(CompileError::PackageInstall {
                 reason: match e {

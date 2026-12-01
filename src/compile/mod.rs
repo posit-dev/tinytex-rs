@@ -425,7 +425,7 @@ pub enum CompileError {
         stderr: String,
         exit_code: Option<i32>,
     },
-    #[error("package installation failed ({reason:?}): {source}")]
+    #[error("package installation failed ({reason}): {source}")]
     PackageInstall {
         reason: InstallFailure,
         source: TlmgrError,
