@@ -277,6 +277,14 @@ pub fn move_file_with(
     crate::compile::move_file(from, to, rename)
 }
 
+/// The `TEXINPUTS` / `BSTINPUTS` value for `paths` and an inherited value.
+pub fn input_path_var(
+    paths: &[std::path::PathBuf],
+    inherited: Option<&std::ffi::OsStr>,
+) -> std::ffi::OsString {
+    crate::compile::input_path_var(paths, inherited)
+}
+
 /// R's Windows `.aux` tweak, a pure function; `None` when nothing changes.
 pub fn tweak_aux(aux: &str) -> Option<String> {
     crate::compile::tweak_aux(aux)

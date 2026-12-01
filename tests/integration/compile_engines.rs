@@ -469,7 +469,11 @@ fn input_paths_become_texinputs_and_bstinputs() {
     let req = CompileRequest::new()
         .input_paths(vec!["styles".into(), "/abs/tex".into()])
         .clean(Clean::Never);
-    run("ip-env", &d, &req, &x).unwrap();
+    // Nothing inherited, whatever the shell running the tests has set.
+    Compiler::new(Some(super::tlmgr_model::dist("ip-env")), Config::default())
+        .with_env_lookup(|_| None)
+        .compile(&d.tex, &req, &x, &NullObserver)
+        .unwrap();
     let want = OsString::from("styles;/abs/tex;");
     for call in x.calls() {
         let name = call
@@ -487,6 +491,80 @@ fn input_paths_become_texinputs_and_bstinputs() {
         assert_eq!(env_of(&call, "INDEXSTYLE"), None, "{name}");
     }
     assert!(x.count("bibtex") >= 1 && x.count("makeindex") >= 1);
+}
+
+#[test]
+fn input_paths_keep_an_inherited_texinputs_and_bstinputs() {
+    let d = doc();
+    let x = tex(&model(&[], &[], &[]));
+    x.reply(
+        "pdflatex",
+        &[],
+        ok_with(
+            CLEAN_LOG,
+            &[(
+                "doc.aux",
+                "\\citation{a}\n\\bibstyle{plain}\n\\bibdata{refs}\n",
+            )],
+        ),
+    );
+    let req = CompileRequest::new().input_paths(vec!["styles".into()]);
+    Compiler::new(
+        Some(super::tlmgr_model::dist("ip-inherit")),
+        Config::default(),
+    )
+    .with_env_lookup(|name| match name {
+        "TEXINPUTS" => Some("/home/u/tex:".into()),
+        "BSTINPUTS" => Some("/home/u/bst".into()),
+        _ => None,
+    })
+    .compile(&d.tex, &req, &x, &NullObserver)
+    .unwrap();
+    let mut seen = 0;
+    for call in x.calls() {
+        let name = call
+            .program
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .into_owned();
+        if name == "tlmgr" {
+            continue;
+        }
+        seen += 1;
+        assert_eq!(
+            env_of(&call, "TEXINPUTS"),
+            Some(OsString::from("styles;/home/u/tex:")),
+            "{name}"
+        );
+        // No empty entry: the user left out the default places, and still does.
+        assert_eq!(
+            env_of(&call, "BSTINPUTS"),
+            Some(OsString::from("styles;/home/u/bst")),
+            "{name}"
+        );
+    }
+    assert!(seen >= 2 && x.count("bibtex") >= 1, "{:?}", x.lines());
+}
+
+#[test]
+fn input_path_var_puts_the_request_first_and_keeps_the_inherited_value_as_is() {
+    use tinytex::test_support::input_path_var;
+    let paths = vec![std::path::PathBuf::from("a"), "/b".into()];
+    let var = |inherited: Option<&str>| {
+        input_path_var(&paths, inherited.map(std::ffi::OsStr::new))
+            .into_string()
+            .unwrap()
+    };
+    // Nothing inherited: a trailing empty entry adds the default places.
+    assert_eq!(var(None), "a;/b;");
+    assert_eq!(var(Some("")), "a;/b;", "empty is unset");
+    // Inherited: appended unchanged, its own empty entries decide where
+    // (or whether) the default places go.
+    assert_eq!(var(Some("/t:")), "a;/b;/t:");
+    assert_eq!(var(Some(":/t")), "a;/b;:/t");
+    assert_eq!(var(Some("/t")), "a;/b;/t", "the user left out the defaults");
+    assert_eq!(var(Some("/t;/u;")), "a;/b;/t;/u;");
 }
 
 #[test]

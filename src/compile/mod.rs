@@ -30,6 +30,7 @@ mod run;
 
 pub use place::{AUX_EXTENSIONS, aux_files};
 pub(crate) use place::{move_file, tweak_aux};
+pub(crate) use run::input_path_var;
 
 /// The default total engine runs, first included (Quarto 1's `(minRuns || 1)`).
 pub(crate) const DEFAULT_MIN_RUNS: u32 = 1;
@@ -639,6 +640,14 @@ pub struct Compiler {
     dist: Option<Distribution>,
     cfg: Config,
     windows: bool,
+    env: EnvLookup,
+}
+
+/// How the compile reads an inherited environment variable.
+pub(crate) type EnvLookup = fn(&str) -> Option<std::ffi::OsString>;
+
+fn process_env(name: &str) -> Option<std::ffi::OsString> {
+    std::env::var_os(name)
 }
 
 impl Compiler {
@@ -648,7 +657,16 @@ impl Compiler {
             dist,
             cfg,
             windows: cfg!(windows),
+            env: process_env,
         }
+    }
+
+    /// Reads inherited environment variables (`TEXINPUTS`, `BSTINPUTS`)
+    /// through `lookup` instead of the process environment (tests).
+    #[doc(hidden)]
+    pub fn with_env_lookup(mut self, lookup: fn(&str) -> Option<std::ffi::OsString>) -> Self {
+        self.env = lookup;
+        self
     }
 
     /// [`detect::find`], then [`Compiler::new`]. An invalid explicit
@@ -674,6 +692,17 @@ impl Compiler {
         x: &dyn Exec,
         o: &dyn Observer,
     ) -> Result<Compiled, CompileError> {
-        run::compile(self.dist.as_ref(), &self.cfg, self.windows, tex, req, x, o)
+        run::compile(
+            self.dist.as_ref(),
+            &self.cfg,
+            run::Platform {
+                windows: self.windows,
+                env: self.env,
+            },
+            tex,
+            req,
+            x,
+            o,
+        )
     }
 }

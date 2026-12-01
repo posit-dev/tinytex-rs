@@ -101,6 +101,10 @@ the `tinytex` command-line binary (`cli` feature): `compile`, `detect`,
 
 ### Fixed
 
+- `CompileRequest::input_paths` no longer replaces an inherited `TEXINPUTS` or `BSTINPUTS`.
+  The request's folders come first, each followed by `;`, then the inherited value
+  unchanged, so its own empty entries still decide whether and where kpathsea adds its
+  default places. With nothing inherited the value ends in `;`, as before.
 - When an output cannot be renamed into place (another filesystem), it is copied next to
   the target and that copy renamed over it, so a viewer reading the old PDF never sees a
   partly written file.
