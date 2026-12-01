@@ -939,3 +939,53 @@ fn tlmgr_level_events_are_emitted() {
         }]
     );
 }
+
+#[test]
+fn a_failed_search_and_a_failed_install_each_emit_a_failure_event() {
+    let cfg = Config::default();
+    let d = dist("events-failed");
+    let x = FakeTex::new();
+    x.reply(
+        "tlmgr",
+        &["search"],
+        super::tlmgr_model::fixture("download-unreachable"),
+    );
+    let rec = Recorder::default();
+    let term = SearchTerm::File("/ocgbase.sty".into());
+    Tlmgr::new(&d, &cfg, &x, &rec)
+        .search_file(&term)
+        .unwrap_err();
+    let events = rec.0.lock().unwrap().clone();
+    assert_eq!(events.len(), 2, "{events:?}");
+    assert_eq!(events[0], Event::Searching { term: term.clone() });
+    match &events[1] {
+        Event::SearchFailed { term: t, message } => {
+            assert_eq!(t, &term);
+            assert!(message.contains("could not get texlive.tlpdb"), "{message}");
+            assert_eq!(
+                events[1].to_string(),
+                format!("could not search for {term}: {message}")
+            );
+        }
+        other => panic!("{other:?}"),
+    }
+
+    let m = model(&[], &["fakebad"], &[(0, false), (0, false)]);
+    let x = fake(&m);
+    m.raw("install", super::tlmgr_model::fixture("pathrepo-bad"));
+    m.raw("install", super::tlmgr_model::fixture("pathrepo-bad"));
+    let rec = Recorder::default();
+    Tlmgr::new(&dist("events-install-failed"), &cfg, &x, &rec)
+        .install(&pkgs(&["fakebad"]))
+        .unwrap();
+    let failed = Event::InstallFailed {
+        names: pkgs(&["fakebad"]),
+        cause: tinytex::InstallCause::ChecksumMismatch,
+    };
+    let events = rec.0.lock().unwrap().clone();
+    assert_eq!(events.last(), Some(&failed), "{events:?}");
+    assert_eq!(
+        failed.to_string(),
+        "could not install fakebad: the repository served a corrupt file"
+    );
+}
