@@ -34,6 +34,13 @@ the `tinytex` command-line binary (`cli` feature): `compile`, `detect`,
   (`UpdateWarning`: its arguments, cause, exit status, and stderr excerpt). A failed update
   still does not stop the install. Both new fields default when absent, so JSON from an
   earlier version still deserializes.
+- `InstallProblem::repository` (the repository the failed call used, read from its output),
+  `InstallProblem::frozen_year` (the year of the frozen-repository banner), and
+  `InstallProblem::advice`, which, for a checksum mismatch or a failed download, says what
+  happened, names the repository, and gives the options: try again later, or pass
+  `--repository URL` to `tlmgr` for one run (`Config::tlmgr_opts`). It never suggests
+  `tlmgr option repository`, which changes the saved setting. For a frozen tree it also
+  names the frozen archive for its year. The crate never tries another repository itself.
 - `stderr_excerpt`, the bound every excerpt uses: the last 20 lines, at most 2000 bytes,
   without the frozen-repository banner.
 
