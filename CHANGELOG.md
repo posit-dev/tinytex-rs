@@ -89,6 +89,10 @@ the `tinytex` command-line binary (`cli` feature): `compile`, `detect`,
 
 ### Fixed
 
+- A `.bcf`, `.idx`, or `.aux` file older than the `.tex` file no longer picks `biber`,
+  `makeindex`, or `bibtex`. Such a file is left over from a run before the last edit, such
+  as the `.bcf` of a document that has since dropped biblatex; the engine rewrites the live
+  ones on every run. The file is ignored, not deleted.
 - The process-wide update flags no longer outlive what they describe. An update counts as
   done only when it succeeded, so a failed one runs again at the next install.
   `Tlmgr::set_repository` clears both the "update done" and the "TeX Live too old" flags,

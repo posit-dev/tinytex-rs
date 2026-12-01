@@ -688,3 +688,69 @@ fn a_relative_output_dir_is_relative_to_the_tex_directory_and_created() {
     );
     assert!(x.lines().contains(&bib), "{:?}", x.lines());
 }
+
+// ---------- stale auxiliary files ----------
+
+/// Sets the modification time of `d`'s `name` to `secs_ago` seconds ago.
+fn aged(d: &Doc, name: &str, secs_ago: u64) {
+    let f = std::fs::OpenOptions::new()
+        .write(true)
+        .open(d.path(name))
+        .unwrap();
+    f.set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(secs_ago))
+        .unwrap();
+}
+
+/// A document edited after a failed run: `doc.tex` is ten minutes old, and
+/// the leftovers in `stale` are an hour old.
+fn edited_after_a_failed_run(stale: &[(&str, &str)]) -> Doc {
+    let d = doc();
+    for (name, text) in stale {
+        d.write(name, text);
+        aged(&d, name, 3600);
+    }
+    aged(&d, "doc.tex", 600);
+    d
+}
+
+#[test]
+fn a_bcf_older_than_the_tex_file_does_not_run_biber() {
+    // The document dropped biblatex after a failed run left `doc.bcf`.
+    let d = edited_after_a_failed_run(&[("doc.bcf", "<bcf/>")]);
+    let x = tex(&model(&[], &[], &[]));
+    pdflatex(&x, vec![ok(CLEAN_LOG)]);
+    run("stale-bcf", &d, &CompileRequest::new(), &x).unwrap();
+    assert_eq!(x.count("biber"), 0, "{:?}", x.lines());
+    assert!(d.exists("doc.bcf"), "ignored, not deleted");
+}
+
+#[test]
+fn a_bcf_the_engine_writes_runs_biber_though_an_old_one_was_there() {
+    let d = edited_after_a_failed_run(&[("doc.bcf", "<bcf/>")]);
+    let x = tex(&model(&[], &[], &[]));
+    pdflatex(&x, vec![ok_with(CLEAN_LOG, &[("doc.bcf", "<bcf new/>")])]);
+    x.reply("biber", &[], Reply::ok());
+    run("fresh-bcf", &d, &CompileRequest::new(), &x).unwrap();
+    assert_eq!(x.count("biber"), 1, "{:?}", x.lines());
+}
+
+#[test]
+fn an_idx_older_than_the_tex_file_does_not_run_makeindex() {
+    let d = edited_after_a_failed_run(&[("doc.idx", "\\indexentry{a}{1}\n")]);
+    let x = tex(&model(&[], &[], &[]));
+    pdflatex(&x, vec![ok(CLEAN_LOG)]);
+    run("stale-idx", &d, &CompileRequest::new(), &x).unwrap();
+    assert_eq!(x.count("makeindex"), 0, "{:?}", x.lines());
+}
+
+#[test]
+fn an_aux_older_than_the_tex_file_does_not_run_bibtex() {
+    let d = edited_after_a_failed_run(&[(
+        "doc.aux",
+        "\\citation{a}\n\\bibstyle{plain}\n\\bibdata{refs}\n",
+    )]);
+    let x = tex(&model(&[], &[], &[]));
+    pdflatex(&x, vec![ok(CLEAN_LOG)]);
+    run("stale-aux", &d, &CompileRequest::new(), &x).unwrap();
+    assert_eq!(x.count("bibtex"), 0, "{:?}", x.lines());
+}

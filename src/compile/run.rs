@@ -638,7 +638,7 @@ impl<'a> Session<'a> {
         let mut run = self.initial()?;
 
         let mut index_created = false;
-        if self.out_file("idx").exists() {
+        if self.current("idx") {
             // bookdown#1274: the index needs a fresh `.idx`, so run once first.
             if self.counted < self.max {
                 run = self.engine_run(false)?;
@@ -729,13 +729,33 @@ impl<'a> Session<'a> {
         Ok(())
     }
 
+    /// Whether the output file with extension `ext` exists and is not older
+    /// than the `.tex` file. A leftover from a run before the last edit, such
+    /// as the `.bcf` of a document that has since dropped biblatex, must not
+    /// pick the index or bibliography tool; the engine rewrites the live ones
+    /// on every run. It is ignored, not deleted. When either time cannot be
+    /// read, an existing file counts.
+    fn current(&self, ext: &str) -> bool {
+        let path = self.out_file(ext);
+        let modified = |p: &Path| std::fs::metadata(p).and_then(|m| m.modified()).ok();
+        match std::fs::metadata(&path) {
+            Err(_) => false,
+            Ok(_) => match (modified(&path), modified(&self.dir.join(&self.file_name))) {
+                (Some(file), Some(tex)) => file >= tex,
+                _ => true,
+            },
+        }
+    }
+
     // ---------- bibliography ----------
 
     fn bib_choice(&self) -> Option<&'static str> {
-        let bcf = self.out_file("bcf").exists();
+        let bcf = self.current("bcf");
         let bibtex = || {
-            self.read(&self.out_file("aux"))
-                .is_some_and(|aux| aux_wants_bibtex(&aux))
+            self.current("aux")
+                && self
+                    .read(&self.out_file("aux"))
+                    .is_some_and(|aux| aux_wants_bibtex(&aux))
         };
         match self.req.bib {
             Bib::Skip => None,
