@@ -414,6 +414,10 @@ pub struct Compiled {
 pub enum CompileError {
     #[error("no TeX installation found")]
     NoTexInstallation,
+    /// A setting names a place that holds no usable TeX, or the install
+    /// directory cannot be read ([`detect::find`]).
+    #[error(transparent)]
+    Detect(#[from] detect::DetectError),
     #[error("{}", not_found_message(tool, *kind))]
     EngineNotFound { tool: String, kind: ToolKind },
     /// A tool that exists but cannot run here, recognized from its output.
@@ -542,6 +546,7 @@ impl CompileError {
     /// The stable code of this error.
     pub fn code(&self) -> ErrorCode {
         ErrorCode::new(match self {
+            CompileError::Detect(e) => return e.code(),
             CompileError::NoTexInstallation => "compile.no_tex_installation",
             CompileError::EngineNotFound { .. } => "compile.engine_not_found",
             CompileError::ToolIncompatible { .. } => "compile.tool_incompatible",

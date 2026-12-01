@@ -148,6 +148,23 @@ fn each_compile_error_variant_has_its_code_and_exit_code() {
         ),
         (CompileError::Cancelled, "cancelled", 4),
         (CompileError::Io(io::Error::other("x")), "io", 3),
+        (
+            CompileError::Detect(tinytex::detect::DetectError::InvalidSetting {
+                setting: tinytex::detect::Setting::TlmgrPath,
+                path: "/x/tlmgr".into(),
+                problem: "it does not exist".into(),
+            }),
+            "invalid_setting",
+            3,
+        ),
+        (
+            CompileError::Detect(tinytex::detect::DetectError::Unreadable {
+                path: "/tt/bin".into(),
+                source: io::Error::from(io::ErrorKind::PermissionDenied),
+            }),
+            "io",
+            3,
+        ),
     ];
     for (err, code, exit) in cases {
         assert_eq!(compile_error_status(&err), (code, exit), "{err:?}");
