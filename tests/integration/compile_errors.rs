@@ -633,3 +633,30 @@ fn a_tool_search_with_the_year_text_is_texlive_too_old_not_a_missing_tool() {
     }
     assert_eq!(x.count("tlmgr install"), 0);
 }
+
+#[test]
+fn an_install_that_exits_2_fails_the_compile_without_a_retry_or_rerun() {
+    let d = doc();
+    let m = model(&[], &["pgfplots"], &[(2, false)]);
+    let x = tex(&m);
+    m.raw("install", super::tlmgr_model::fixture("install-readonly"));
+    x.on("pdflatex", &[], vec![fails(&missing_sty("pgfplots"))]);
+    search_answer(&x, "pgfplots.sty", "pgfplots");
+    match run(
+        "er-exit-2",
+        &d,
+        &CompileRequest::new().auto_install(true),
+        &x,
+    )
+    .unwrap_err()
+    {
+        CompileError::PackageInstall { problems, .. } => {
+            assert_eq!(problems.len(), 1, "{problems:?}");
+            assert_eq!(problems[0].cause, tinytex::InstallCause::NoWritePermission);
+        }
+        other => panic!("{other:?}"),
+    }
+    assert_eq!(x.count("tlmgr install"), 1);
+    assert_eq!(x.count("tlmgr update"), 0);
+    assert_eq!(x.count("pdflatex"), 1, "no engine rerun");
+}

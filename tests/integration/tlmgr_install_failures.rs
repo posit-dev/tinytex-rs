@@ -66,15 +66,19 @@ fn an_install_that_exits_1_names_the_package_not_in_the_repository() {
 
 #[test]
 fn an_install_that_exits_2_for_permission_reports_no_write_permission() {
+    // The tree here has no `tlpkg` to probe, so the pre-flight skips and
+    // tlmgr's own check is the backstop.
     let d = dist("readonly");
-    let m = model(&[], &["lipsum"], &[(2, false), (2, false)]);
+    let m = model(&[], &["lipsum"], &[(2, false)]);
     let x = fake(&m);
-    m.raw("install", fixture("install-readonly"));
     m.raw("install", fixture("install-readonly"));
     let cfg = Config::default();
     let out = Tlmgr::new(&d, &cfg, &x, &NullObserver)
         .install(&pkgs(&["lipsum"]))
         .unwrap();
+    // Exit 2 is final: no `update --self`, no second install.
+    assert_eq!(x.count("tlmgr install"), 1);
+    assert_eq!(x.count("tlmgr update"), 0);
     assert_eq!(out.failed, ["lipsum"]);
     assert_eq!(out.problems.len(), 1, "{:?}", out.problems);
     let p = &out.problems[0];
@@ -82,6 +86,40 @@ fn an_install_that_exits_2_for_permission_reports_no_write_permission() {
     assert_eq!(p.packages, ["lipsum"]);
     assert_eq!(p.exit_code, Some(2));
     assert!(p.stderr.contains("don't have permission"), "{}", p.stderr);
+}
+
+#[test]
+fn an_install_that_exits_2_for_another_reason_is_final_too() {
+    let d = dist("exit-2-other");
+    let m = model(&[], &["lipsum"], &[(2, false)]);
+    let x = fake(&m);
+    m.raw(
+        "install",
+        Reply::code(2).stderr("tlmgr: An error has occurred. See above messages. Exiting.\n"),
+    );
+    let cfg = Config::default();
+    let out = Tlmgr::new(&d, &cfg, &x, &NullObserver)
+        .install(&pkgs(&["lipsum"]))
+        .unwrap();
+    assert_eq!(x.count("tlmgr install"), 1);
+    assert_eq!(x.count("tlmgr update"), 0);
+    assert_eq!(out.failed, ["lipsum"]);
+    assert_eq!(out.problems[0].cause, InstallCause::Other);
+    assert_eq!(out.problems[0].exit_code, Some(2));
+}
+
+#[test]
+fn an_install_that_exits_1_still_runs_the_retry() {
+    let d = dist("exit-1-retry");
+    let m = model(&[], &["lipsum"], &[(1, false), (0, true)]);
+    let x = fake(&m);
+    let cfg = Config::default();
+    let out = Tlmgr::new(&d, &cfg, &x, &NullObserver)
+        .install(&pkgs(&["lipsum"]))
+        .unwrap();
+    assert_eq!(x.count("tlmgr install"), 2);
+    assert_eq!(x.count("tlmgr update"), 1);
+    assert_eq!(out.installed, ["lipsum"]);
 }
 
 #[test]
