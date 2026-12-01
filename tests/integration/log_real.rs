@@ -8,7 +8,8 @@
 //! `2026-11-24-tinytex-install-testing-gaps.md`, Phase 5.
 
 use tinytex::log::{
-    SearchTerm, accessibility, index_error, latex_error, missing_packages, needs_rerun,
+    SearchTerm, accessibility, index_error, latex_error, missing_modules, missing_packages,
+    needs_rerun,
 };
 
 const FONT_TAIL: &str = "(-(Bold|Italic|Regular).*)?[.](tfm|afm|mf|otf|ttf)";
@@ -192,4 +193,86 @@ fn makeindex_errors_from_a_real_transcript() {
         index_error(ilg).as_deref(),
         Some("Incomplete first argument (premature LFD).")
     );
+}
+
+// ---------------------------------------------------------------- packages installed in the copy
+// (`ctex`, `pdfx`, `glossaries`, `datetime2`, `marginnote`, installed with
+// `tlmgr install` into the disposable copy; see the README.)
+
+/// Matcher `Package pdfx Error: No color profile X`, with `colorprofiles`
+/// moved aside in the copy for the failing run.
+#[test]
+fn pdfx_without_color_profiles_names_the_sty() {
+    let log = include_str!("../fixtures/log/real-pdfx-no-color-profile.log");
+    assert_eq!(missing_packages(log, None), vec![file("colorprofiles.sty")]);
+}
+
+/// A truly missing `fandol` under xelatex fails in `fontspec`, so the font
+/// matcher finds it; the `CTeX fontset ... is unavailable` matcher is not
+/// involved.
+#[test]
+fn a_missing_fandol_font_is_found_through_fontspec() {
+    let log = include_str!("../fixtures/log/real-ctex-fandol-missing-xelatex.log");
+    assert_eq!(
+        missing_packages(log, None),
+        vec![font_term("FandolSong-Regular")]
+    );
+}
+
+/// Matcher `! CTeX fontset 'X' is unavailable`. ctex 2.5 words the error
+/// `! Critical Package ctex Error: CTeX fontset 'fandol' is unavailable`, which
+/// the matcher (it wants `! CTeX fontset` at the start) does not read. The log
+/// is from a run where `fandol` is installed but pdflatex cannot use it, so
+/// naming `fandol` would not help; the test pins that nothing is named.
+/// The error text itself still reaches `latex_error`.
+#[test]
+fn the_real_ctex_fontset_errors_name_no_package() {
+    let unavailable = include_str!("../fixtures/log/real-ctex-fontset-unavailable-pdflatex.log");
+    assert!(missing_packages(unavailable, None).is_empty());
+    assert!(
+        latex_error(unavailable, None)
+            .unwrap()
+            .summary
+            .contains("CTeX fontset `fandol' is unavailable")
+    );
+    let not_found = include_str!("../fixtures/log/real-ctex-fontset-not-found.log");
+    assert!(missing_packages(not_found, None).is_empty());
+    assert!(
+        latex_error(not_found, None)
+            .unwrap()
+            .summary
+            .contains("could not be found")
+    );
+}
+
+/// `missing_modules`: the `glossaries` language-module warning and the
+/// `datetime2` one, from real runs where the module package is not installed.
+#[test]
+fn missing_language_modules_from_real_warnings() {
+    let glossaries = include_str!("../fixtures/log/real-glossaries-no-language-module.log");
+    assert_eq!(missing_modules(glossaries), vec!["glossaries-english"]);
+    let datetime2 = include_str!("../fixtures/log/real-datetime2-module-missing.log");
+    assert_eq!(missing_modules(datetime2), vec!["datetime2-english"]);
+    // Near misses: logs with no such warning.
+    assert!(missing_modules(include_str!("../fixtures/log/real-babel-ok.log")).is_empty());
+    assert!(
+        missing_modules(include_str!("../fixtures/log/real-marginnote-resolved.log")).is_empty()
+    );
+}
+
+/// `needs_rerun`'s `marginnote` branch: with the first pass's `No file
+/// doc.aux.` and `Rerun to get` lines removed, the unresolved `\@mn@currxpos` position alone asks
+/// for another run, and the resolved log does not.
+#[test]
+fn marginnote_asks_for_a_rerun_until_its_position_is_known() {
+    let first = include_str!("../fixtures/log/real-marginnote-first-pass.log");
+    assert!(first.contains("xpos seems to be \\@mn@currxpos"));
+    let without_aux: String = first
+        .lines()
+        .filter(|l| !l.starts_with("No file ") && !l.contains("Rerun to get"))
+        .map(|l| format!("{l}\n"))
+        .collect();
+    assert!(needs_rerun(&without_aux));
+    let second = include_str!("../fixtures/log/real-marginnote-resolved.log");
+    assert!(!needs_rerun(second));
 }

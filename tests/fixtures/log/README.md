@@ -52,6 +52,25 @@ body is below the preamble shown:
 | `real-tagpdf-no-language.log` | lualatex | the same without `lang` |
 | `real-makeindex-errors.ilg` | makeindex | a `doc.idx` with an incomplete entry and an unmatched range |
 
+| `real-pdfx-no-color-profile.log` | pdflatex | `\usepackage[a-1b]{pdfx}` with a `doc.xmpdata`, with the `colorprofiles` directory moved aside |
+| `real-glossaries-no-language-module.log` | pdflatex | `\usepackage[english]{babel}\usepackage{glossaries}`, `glossaries-english` not installed |
+| `real-datetime2-module-missing.log` | pdflatex | `\usepackage[english]{datetime2}`, `datetime2-english` not installed |
+| `real-marginnote-first-pass.log` | pdflatex | `\marginnote{note}`, first pass (position unresolved) |
+| `real-marginnote-resolved.log` | pdflatex | the same document, a later pass |
+| `real-ctex-fandol-missing-xelatex.log` | xelatex | `\usepackage[fontset=fandol]{ctex}` with the `fandol` fonts moved aside |
+| `real-ctex-fontset-unavailable-pdflatex.log` | pdflatex | `fontset=fandol` with the fonts present, which pdflatex cannot use |
+| `real-ctex-fontset-not-found.log` | pdflatex | `fontset=nosuchzz` |
+
+`ctex`, `pdfx` (with `xmpincl`), `glossaries`, `datetime2` were added to the copy with `tlmgr install`
+(`marginnote` and `sttools` were already there). `widetext` is not in TeX Live (a
+search of the frozen 2025 repository for `/widetext.sty` finds nothing), so no
+real log exists for the `Package widetext error` matcher.
+
+The ctex 2.5 error is `! Critical Package ctex Error: CTeX fontset 'fandol' is
+unavailable in current mode`, so the matcher that wants `! CTeX fontset` does not
+read it. A missing `fandol` under xelatex fails in `fontspec` instead, which the
+font matcher handles.
+
 `real-tikz-library.log` also shows that the tikz matcher reports every
 `tikzlibrary*.code.tex` file the log mentions, loaded or not, once the log has
 a `! Package tikz Error:`. `real-undefined-cs.log` shows that the `l3backend`
