@@ -312,7 +312,7 @@ impl Distribution {
     /// A [`CommandSpec`] for one of the distribution's programs.
     ///
     /// `PATH` gets `bin_dir` in front for every program. `TEXLIVE_PREFER_OWN=1`
-    /// is set for `tlmgr`, `fmtutil` and `updmap` only. On Windows `fmtutil`
+    /// and `LC_ALL=C` are set for `tlmgr`, `fmtutil` and `updmap` only. On Windows `fmtutil`
     /// and `updmap` are called by short name with `--sys` (and `--all`)
     /// already in `args`, `tlmgr` is `tlmgr.bat`, and Rtools leaves the `PATH`
     /// of those three. The spec names no temporary file.
@@ -348,6 +348,9 @@ impl Distribution {
         spec.env.push(("PATH".into(), path));
         if own_tool {
             spec.env.push(("TEXLIVE_PREFER_OWN".into(), "1".into()));
+            // Nothing parses these tools' localized text, and a user locale
+            // that is not installed makes perl print warnings on every run.
+            spec.env.push(("LC_ALL".into(), "C".into()));
         }
         if windows {
             match program {

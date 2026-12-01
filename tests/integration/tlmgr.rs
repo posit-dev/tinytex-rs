@@ -422,6 +422,33 @@ fn unix_fmtutil_is_fmtutil_sys_all_with_the_installation_flag() {
     );
 }
 
+/// Whether `spec` sets `LC_ALL=C`.
+fn c_locale(spec: &tinytex::CommandSpec) -> bool {
+    spec.env.iter().any(|(k, v)| k == "LC_ALL" && v == "C")
+}
+
+#[test]
+fn tlmgr_fmtutil_and_updmap_run_in_the_c_locale() {
+    // A missing user locale makes perl print warnings on every run; nothing
+    // parses the tools' localized text, so they run in the C locale. Each
+    // command comes from the call path that runs it: `info` for `tlmgr`,
+    // `Tlmgr::fmtutil` for `fmtutil`, and `Distribution::command` for `updmap`.
+    let d = dist("c-locale");
+    let cfg = Config::default();
+    for windows in [false, true] {
+        let x = FakeTex::new();
+        let t = Tlmgr::new(&d, &cfg, &x, &NullObserver).for_windows(windows);
+        let _ = t.info(&pkgs(&["a"]), &["name"], true);
+        t.fmtutil().unwrap();
+        let calls = x.calls();
+        assert_eq!(calls.len(), 2, "windows={windows}");
+        for call in &calls {
+            assert!(c_locale(call), "windows={windows}: {call:?}");
+        }
+    }
+    assert!(c_locale(&d.command("updmap")));
+}
+
 #[test]
 fn usermode_and_tlmgr_opts_precede_the_action() {
     let cfg = cfg_with(|c| {
