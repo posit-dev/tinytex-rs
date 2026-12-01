@@ -358,9 +358,15 @@ fn a_missing_engine_is_searched_installed_and_run_again() {
 #[test]
 fn a_tool_that_is_still_missing_after_the_install_is_engine_not_found() {
     let d = doc();
+    // The install of `pdftex` succeeds, but the engine is still not there.
     let m = model(&[], &["pdftex"], &[]);
     let x = tex(&m);
     x.reply("pdflatex", &[], not_found());
+    x.reply(
+        "tlmgr",
+        &["search", "--file", "--global", "/pdflatex"],
+        Reply::ok().stdout("pdftex:\n\tbin/x86_64-linux/pdflatex\n"),
+    );
     match run(
         "ts-still",
         &d,
@@ -526,4 +532,78 @@ fn the_tweak_is_applied_for_bibtex_on_windows_without_tlmgr_only() {
             "windows={windows} dist={dist}"
         );
     }
+}
+
+fn bibtex_doc_tex(m: &std::sync::Arc<super::tlmgr_model::Model>) -> tinytex::test_support::FakeTex {
+    let x = tex(m);
+    x.reply(
+        "pdflatex",
+        &[],
+        ok_with(
+            CLEAN_LOG,
+            &[(
+                "doc.aux",
+                "\\citation{a}\n\\bibstyle{plain}\n\\bibdata{refs}\n",
+            )],
+        ),
+    );
+    x.reply("bibtex", &[], not_found());
+    search_answer(&x, "bibtex", "bibtex");
+    x
+}
+
+#[test]
+fn a_failed_tool_install_is_reported_with_its_cause_not_as_a_missing_tool() {
+    let d = doc();
+    // `bibtex` is not installable: the model answers like `install-nosuch`.
+    let x = bibtex_doc_tex(&model(&[], &[], &[]));
+    let req = CompileRequest::new().auto_install(true).clean(Clean::Never);
+    match run("ts-tool-install-fails", &d, &req, &x).unwrap_err() {
+        CompileError::PackageInstall {
+            reason,
+            packages,
+            problems,
+            ..
+        } => {
+            assert_eq!(reason, tinytex::log::InstallFailure::InstallFailed);
+            assert_eq!(packages, ["bibtex"]);
+            assert_eq!(problems.len(), 1, "{problems:?}");
+            assert_eq!(problems[0].cause, tinytex::InstallCause::NotInRepository);
+        }
+        other => panic!("{other:?}"),
+    }
+    assert_eq!(
+        x.count("bibtex"),
+        1,
+        "no retry of a tool that was not installed"
+    );
+}
+
+#[test]
+fn a_tool_install_whose_installed_check_fails_is_reported_not_swallowed() {
+    // The `v0.1.0` failure (robustness plan, Phase 7 note of 2026-11-30): its
+    // `info` failed for a lone uninstalled package, `install` returned the
+    // error, and the compile reported only a missing tool. A reply with no
+    // positive evidence of an unknown package is still such an error.
+    let d = doc();
+    let x = bibtex_doc_tex(&model(&[], &["bibtex"], &[]));
+    x.reply("tlmgr", &["info"], Reply::code(1));
+    let req = CompileRequest::new().auto_install(true).clean(Clean::Never);
+    match run("ts-tool-info-fails", &d, &req, &x).unwrap_err() {
+        CompileError::PackageInstall {
+            reason,
+            source,
+            packages,
+            ..
+        } => {
+            assert_eq!(reason, tinytex::log::InstallFailure::InstallFailed);
+            assert!(
+                matches!(source, tinytex::TlmgrError::Command { .. }),
+                "{source:?}"
+            );
+            assert_eq!(packages, ["bibtex"]);
+        }
+        other => panic!("{other:?}"),
+    }
+    assert_eq!(x.count("tlmgr install"), 0);
 }
