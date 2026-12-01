@@ -76,6 +76,27 @@ pub enum DetectError {
     },
 }
 
+impl DetectError {
+    /// The stable code of this error.
+    pub fn code(&self) -> crate::ErrorCode {
+        crate::ErrorCode::new(match self {
+            DetectError::InvalidSetting { .. } => "detect.invalid_setting",
+            DetectError::Unreadable { .. } => "detect.unreadable",
+        })
+    }
+}
+
+impl Serialize for DetectError {
+    /// `code` and `message`, as [`crate::TlmgrError`] has.
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        use serde::ser::SerializeStruct;
+        let mut s = serializer.serialize_struct("DetectError", 2)?;
+        s.serialize_field("code", &self.code())?;
+        s.serialize_field("message", &self.to_string())?;
+        s.end()
+    }
+}
+
 /// What kind of TeX Live install this is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

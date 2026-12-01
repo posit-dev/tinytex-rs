@@ -37,7 +37,11 @@ the `tinytex` command-line binary (`cli` feature): `compile`, `detect`,
   that exists but cannot be read is `DetectError::Unreadable` with its path. An empty
   `TINYTEX_DIR` is still unset. The CLI's `detect`, `tlmgr`, and `compile` report the first
   with code `invalid_setting` and the second with `io`, both exit 3. This breaks callers of
-  the four functions.
+  the four functions. `DetectError::code()` is `detect.invalid_setting` or
+  `detect.unreadable`, and its JSON form has `code` and `message`. A new
+  `CompileError::Detect` carries it (`From<DetectError>`), so a host that locates the TeX
+  for a compile can return it as a compile error; its code is the detect error's, and the
+  CLI maps it as above.
 - `Tlmgr::is_installed` returns `Result<bool, TlmgrError>`. A package `tlmgr` does not
   know is still `Ok(false)`; a real failure of `tlmgr info` is now the error, where before
   it counted as "not installed". This breaks callers of `is_installed`.

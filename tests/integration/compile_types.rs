@@ -69,6 +69,48 @@ fn a_request_round_trips_through_json() {
     assert_eq!((sparse.min_runs, sparse.max_runs), (1, 10));
 }
 
+/// An invalid setting found while locating the TeX reaches a compile's
+/// caller as `CompileError::Detect`, with the detect error's own code and
+/// message (the shape record of the robustness plan, Phase 2).
+#[test]
+fn a_detect_error_is_a_compile_error_with_its_own_code() {
+    use tinytex::detect::{DetectError, Setting};
+    let invalid = || DetectError::InvalidSetting {
+        setting: Setting::InstallDir,
+        path: "/no/such/tinytex".into(),
+        problem: "it does not exist".into(),
+    };
+    let unreadable = || DetectError::Unreadable {
+        path: "/tt/bin".into(),
+        source: std::io::Error::from(std::io::ErrorKind::PermissionDenied),
+    };
+    assert_eq!(invalid().code().as_str(), "detect.invalid_setting");
+    assert_eq!(unreadable().code().as_str(), "detect.unreadable");
+    for (detect, code) in [
+        (invalid(), "detect.invalid_setting"),
+        (unreadable(), "detect.unreadable"),
+    ] {
+        let message = detect.to_string();
+        let v = serde_json::to_value(&detect).unwrap();
+        assert_eq!(
+            (v["code"].as_str(), v["message"].as_str()),
+            (Some(code), Some(message.as_str()))
+        );
+        let err = CompileError::from(detect);
+        assert!(matches!(err, CompileError::Detect(_)), "{err:?}");
+        assert_eq!(err.code().as_str(), code);
+        assert_eq!(err.to_string(), message);
+        let v = serde_json::to_value(&err).unwrap();
+        assert_eq!(v["code"], code);
+        assert_eq!(v["message"], message.as_str());
+    }
+    assert!(
+        CompileError::from(invalid())
+            .to_string()
+            .contains("/no/such/tinytex")
+    );
+}
+
 #[test]
 fn errors_have_stable_string_codes_and_serialize() {
     let cases: Vec<(CompileError, &str)> = vec![

@@ -188,6 +188,8 @@ fn hint_text(h: log::Hint) -> &'static str {
 pub fn compile_error_status(e: &CompileError) -> (&'static str, i32) {
     match e {
         CompileError::NoTexInstallation => ("no_tex_installation", 3),
+        CompileError::Detect(DetectError::InvalidSetting { .. }) => ("invalid_setting", 3),
+        CompileError::Detect(_) => ("io", 3),
         CompileError::EngineNotFound { .. } => ("engine_not_found", 3),
         CompileError::ToolIncompatible { .. } => ("tool_incompatible", 3),
         CompileError::Latex { .. } => ("latex_error", 1),
