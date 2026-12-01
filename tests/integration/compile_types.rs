@@ -77,7 +77,10 @@ fn errors_have_stable_string_codes_and_serialize() {
             "compile.no_tex_installation",
         ),
         (
-            CompileError::EngineNotFound { tool: "x".into() },
+            CompileError::EngineNotFound {
+                tool: "x".into(),
+                kind: tinytex::ToolKind::Engine,
+            },
             "compile.engine_not_found",
         ),
         (CompileError::NoOutput, "compile.no_output"),

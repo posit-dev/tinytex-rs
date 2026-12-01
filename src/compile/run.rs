@@ -12,6 +12,9 @@ use std::ffi::OsString;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::process::Output;
+use std::sync::LazyLock;
+
+use regex::Regex;
 
 use crate::config::Config;
 use crate::detect::Distribution;
@@ -22,7 +25,7 @@ use crate::tlmgr::{InstallCause, InstallOutcome, InstallProblem, Tlmgr, TlmgrErr
 use super::place::{aux_files, move_file, tweak_aux};
 use super::{
     Bib, Clean, CompileError, CompileRequest, Compiled, Diagnostics, Driver, Engine, KeepLog,
-    OnBibFailure, Recover,
+    OnBibFailure, Recover, ToolFault, ToolKind,
 };
 
 pub(super) fn compile(
@@ -173,6 +176,58 @@ fn nothing_installed(out: &InstallOutcome) -> String {
     format!("nothing was installed: {}", why.join("; "))
 }
 
+/// Whether `name` is an engine (the TeX engines and `latexmk`) or an
+/// auxiliary tool.
+fn kind_of(name: &str) -> ToolKind {
+    match name {
+        "pdflatex" | "xelatex" | "lualatex" | "latexmk" => ToolKind::Engine,
+        _ => ToolKind::Auxiliary,
+    }
+}
+
+/// `lipo`'s usage text at the start of a line: what a universal binary that
+/// calls `lipo -extract_family` prints where that option is rejected.
+static LIPO_USAGE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?m)^usage: lipo <input_file> <command>").expect("valid regex"));
+
+/// The most lines of a tool's output kept in [`CompileError::ToolIncompatible`].
+const TOOL_OUTPUT_LINES: usize = 20;
+
+/// [`CompileError::ToolIncompatible`] for a failed run of `tool` whose
+/// output shows it cannot run here; `None` for an ordinary failure. Decided
+/// by the text, never by the exit status.
+fn incompatible(tool: &str, out: &Output) -> Option<CompileError> {
+    let stderr = text(&out.stderr);
+    let stdout = text(&out.stdout);
+    let shown = [&stderr, &stdout]
+        .into_iter()
+        .find(|t| LIPO_USAGE.is_match(t))?;
+    let output = shown
+        .lines()
+        .skip_while(|l| !LIPO_USAGE.is_match(l))
+        .take(TOOL_OUTPUT_LINES)
+        .collect::<Vec<_>>()
+        .join("\n");
+    Some(CompileError::ToolIncompatible {
+        tool: tool.to_owned(),
+        fault: ToolFault::LipoExtractFamily,
+        macos: macos_version(),
+        output,
+        exit_code: out.status.code(),
+    })
+}
+
+/// The macOS product version, read from `SystemVersion.plist` (no process is
+/// spawned); `None` elsewhere or when it cannot be read.
+fn macos_version() -> Option<String> {
+    if !cfg!(target_os = "macos") {
+        return None;
+    }
+    let plist = std::fs::read_to_string("/System/Library/CoreServices/SystemVersion.plist").ok()?;
+    let re = Regex::new(r"<key>ProductVersion</key>\s*<string>([^<]+)</string>").ok()?;
+    re.captures(&plist).map(|c| c[1].to_owned())
+}
+
 /// `\citation`, `\bibdata` and `\bibstyle` all present (`containsBiblioData`,
 /// `pdf.ts:589-593` at `v1.12.3`; R `require_bibtex`).
 fn aux_wants_bibtex(aux: &str) -> bool {
@@ -276,6 +331,7 @@ impl<'a> Session<'a> {
         match override_path {
             Some(p) if !p.exists() => {
                 return Err(CompileError::EngineNotFound {
+                    kind: kind_of(name),
                     tool: name.to_owned(),
                 });
             }
@@ -330,6 +386,11 @@ impl<'a> Session<'a> {
                 } else {
                     CompileError::EngineNotFound {
                         tool: tool.to_owned(),
+                        kind: if is_engine {
+                            ToolKind::Engine
+                        } else {
+                            ToolKind::Auxiliary
+                        },
                     }
                 }
             } else {
@@ -714,6 +775,11 @@ impl<'a> Session<'a> {
         spec.args
             .push(self.rel(&format!("{}.idx", self.stem)).into_os_string());
         let out = self.exec_tool(spec, &command, false, override_path.is_none())?;
+        if !out.status.success()
+            && let Some(e) = incompatible(&command, &out)
+        {
+            return Err(e);
+        }
         let ilg = self.read(&self.out_file("ilg")).unwrap_or_default();
         let log_path = self.out_file("log");
         let log = log_path.exists().then_some(log_path);
@@ -797,6 +863,11 @@ impl<'a> Session<'a> {
             let out = self.exec_tool(spec, tool, false, override_path.is_none())?;
             if out.status.success() {
                 return Ok(true);
+            }
+            // A tool that cannot run here fails the same way under either
+            // `OnBibFailure`, like a missing one.
+            if let Some(e) = incompatible(tool, &out) {
+                return Err(e);
             }
 
             let blg = self.read(&self.out_file("blg")).unwrap_or_default();

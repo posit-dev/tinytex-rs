@@ -12,6 +12,10 @@ the `tinytex` command-line binary (`cli` feature): `compile`, `detect`,
 
 ### Changed
 
+- `CompileError::EngineNotFound` gains `kind: ToolKind` (`Engine` or `Auxiliary`). A missing
+  `bibtex`, `biber`, `makeindex`, or `texindy` is `Auxiliary`, and its message says
+  "auxiliary tool", so a host no longer advises choosing another engine for it. This breaks
+  code that constructs or destructures the variant without `..`.
 - A `tlmgr install` that exits 2 is final: no `update --self`, no second install, and so
   no engine rerun when nothing landed. tlmgr exits 2 when it refuses, as for a tree it cannot
   write, and the update cannot change that. Other statuses keep the retry.
@@ -45,6 +49,14 @@ the `tinytex` command-line binary (`cli` feature): `compile`, `detect`,
 
 ### Added
 
+- `CompileError::ToolIncompatible`, for a tool that exists but cannot run, with `ToolFault`,
+  the macOS version, the first lines of its output, and its exit status. The one fault
+  recognized is `ToolFault::LipoExtractFamily`: TinyTeX's universal `biber` 2.21 calls
+  `lipo -extract_family`, which the `lipo` of macOS 27 rejects, so it prints `lipo`'s usage
+  (plk/biber#510). It is matched on that usage line, whatever the exit status, for the
+  bibliography and index tools, and is an error under either `OnBibFailure`. The crate does
+  not thin the binary, which would change the TeX tree. The CLI reports it with code
+  `tool_incompatible`, exit 3.
 - A writability pre-flight. `Tlmgr::install`, and a compile before its `tlmgr search`
   (which writes `tlpkg/texlive.tlpdb.main.*`), create and remove a file in `<root>/tlpkg`
   first; on a read-only tree they fail at once with `TlmgrError::NotWritable` naming the

@@ -15,7 +15,8 @@ pub mod tlmgr;
 
 pub use compile::{
     AUX_EXTENSIONS, Bib, Clean, CompileError, CompileRequest, Compiled, Compiler, Diagnostics,
-    Driver, Engine, IndexEngine, KeepLog, OnBibFailure, Output, Recover, ToolPaths, aux_files,
+    Driver, Engine, IndexEngine, KeepLog, OnBibFailure, Output, Recover, ToolFault, ToolKind,
+    ToolPaths, aux_files,
 };
 pub use config::{Config, Prefer, TlmgrUpdate};
 pub use detect::{Distribution, Kind};
