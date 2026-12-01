@@ -48,6 +48,10 @@ the `tinytex` command-line binary (`cli` feature): `compile`, `detect`,
   a `TlmgrError` for a failed command (program, arguments, exit status, stderr excerpt) or
   the year mismatch; the CLI prints them in its JSON errors. The changes are additive, so
   `schema` stays 1.
+- Two events: `Event::SearchFailed { term, message }` after a `Searching` whose search
+  failed, and `Event::InstallFailed { names, cause }`, one per problem of an install that
+  left packages missing. Before, a failed search ended the progress at "finding package for
+  X" and a failed install emitted nothing.
 - `stderr_excerpt`, the bound every excerpt uses: the last 20 lines, at most 2000 bytes,
   without the frozen-repository banner.
 

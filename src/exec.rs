@@ -76,12 +76,30 @@ pub enum Event {
         received: u64,
         total: Option<u64>,
     },
+    /// The search that [`Event::Searching`] started failed; `message` is the
+    /// error's text.
+    SearchFailed {
+        term: SearchTerm,
+        message: String,
+    },
+    /// An install left `names` missing, for `cause` (one event per
+    /// [`crate::InstallProblem`]).
+    InstallFailed {
+        names: Vec<String>,
+        cause: crate::InstallCause,
+    },
 }
 
 impl fmt::Display for Event {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Event::Searching { term } => write!(f, "finding package for {term}"),
+            Event::SearchFailed { term, message } => {
+                write!(f, "could not search for {term}: {message}")
+            }
+            Event::InstallFailed { names, cause } => {
+                write!(f, "could not install {}: {cause}", names.join(", "))
+            }
             Event::InstallingPackage { name, index, of } => {
                 write!(f, "installing package {name} ({index} of {of})")
             }

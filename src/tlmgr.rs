@@ -847,6 +847,20 @@ impl Tlmgr<'_> {
     /// A [`SearchTerm::Package`] names its package already and runs nothing.
     pub fn search_file(&self, term: &SearchTerm) -> Result<Vec<String>, TlmgrError> {
         self.emit(Event::Searching { term: term.clone() });
+        let result = self.search_file_quietly(term);
+        if let Err(e) = &result
+            && !matches!(e, TlmgrError::Interrupted)
+        {
+            self.emit(Event::SearchFailed {
+                term: term.clone(),
+                message: e.to_string(),
+            });
+        }
+        result
+    }
+
+    /// [`Tlmgr::search_file`] without its events.
+    fn search_file_quietly(&self, term: &SearchTerm) -> Result<Vec<String>, TlmgrError> {
         let file = match term {
             SearchTerm::Package(name) => return Ok(vec![name.clone()]),
             SearchTerm::File(file) => file,
@@ -1104,6 +1118,12 @@ impl Tlmgr<'_> {
         } else {
             classify(last.code, &last.stdout, &last.stderr, &out.failed)
         };
+        for p in &out.problems {
+            self.emit(Event::InstallFailed {
+                names: p.packages.clone(),
+                cause: p.cause,
+            });
+        }
         if !out.failed.is_empty()
             && let Some((local, remote)) = self.entry.flags().too_old
         {
