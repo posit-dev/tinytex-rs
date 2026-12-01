@@ -12,6 +12,9 @@ the `tinytex` command-line binary (`cli` feature): `compile`, `detect`,
 
 ### Changed
 
+- A `tlmgr install` that exits 2 is final: no `update --self`, no second install, and so
+  no engine rerun when nothing landed. tlmgr exits 2 when it refuses, as for a tree it cannot
+  write, and the update cannot change that. Other statuses keep the retry.
 - `Distribution::is_writable` is true when a file can be created in `<root>/tlpkg`, the
   check tlmgr makes before it changes anything, for any TeX Live tree. It was R's
   `tlmgr_writable()` proxy: TinyTeX only, and the `tlmgr` script opened for writing, which

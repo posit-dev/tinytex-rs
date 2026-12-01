@@ -747,6 +747,11 @@ impl InstallRun {
     fn accepted(&self) -> bool {
         self.code == Some(0)
     }
+
+    /// Exit status 2: no retry can help.
+    fn is_final(&self) -> bool {
+        self.code == Some(2)
+    }
 }
 
 /// The arguments of `tlmgr update` for `opts`, after the global options.
@@ -1099,8 +1104,8 @@ impl Tlmgr<'_> {
     /// when all are present nothing runs). When `tlmgr_update` is `Auto` and
     /// some requested package is already installed, `tlmgr update` runs first
     /// (at most once per distribution per process). Exit status 0 is
-    /// accepted; any other status, or a package still missing, runs
-    /// `update --self` and installs again once. The compile reruns its engine
+    /// accepted; exit status 2 is final; any other status, or a package
+    /// still missing, runs `update --self` and installs again once. The compile reruns its engine
     /// when at least one package landed. `tlmgr path add` is never run. Fails with
     /// [`TlmgrError::TexLiveTooOld`] when packages stay missing and the
     /// distribution is known to be a release behind the repository.
@@ -1150,7 +1155,9 @@ impl Tlmgr<'_> {
         self.announce(&before, &now);
 
         let incomplete = |now: &BTreeSet<String>| pkgs.iter().any(|p| !now.contains(p));
-        if !last.accepted() || incomplete(&now) {
+        // Exit 2 (`$F_ERROR`) is final: tlmgr refused, as for a tree it
+        // cannot write, and `update --self` cannot change that.
+        if !last.is_final() && (!last.accepted() || incomplete(&now)) {
             let retry = UpdateOpts {
                 all: false,
                 self_only: true,
