@@ -217,8 +217,11 @@ impl Filter {
 /// ends, as upstream) and its first capture group names the file.
 static PACKAGE_MATCHERS: LazyLock<Vec<(Regex, Filter)>> = LazyLock::new(|| {
     let table: &[(&str, Filter)] = &[
-        // Fonts.
-        (r#".*! Font [^=]+=([^ ]+).+ not loadable.*"#, Filter::Font),
+        // Fonts. `.*` (upstream has `.+`) between the name and `not loadable`:
+        // a font loaded without `at <size>` has nothing there, and `.+` would
+        // take the name's last character (`nosuchfontzz` searched as
+        // `nosuchfontz`).
+        (r#".*! Font [^=]+=([^ ]+).* not loadable.*"#, Filter::Font),
         (
             r#".*! .*The font "([^"]+)" cannot be found.*"#,
             Filter::Font,
