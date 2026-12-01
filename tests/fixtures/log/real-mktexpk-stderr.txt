@@ -1,0 +1,9 @@
+
+kpathsea: Running mktexpk --mfmode / --bdpi 600 --mag 1+140/600 --dpi 740 cmr10
+/texlive/bin/universal-darwin/mktexpk: line 123: mf: command not found
+mktexpk: Mismatched mode ljfour and resolution 600; ignoring mode.
+mktexpk: Running mf \mode:=ljfour; mag:=1+140/600; nonstopmode; input cmr10
+/texlive/bin/universal-darwin/mktexpk: line 240: mf: command not found
+grep: cmr10.log: No such file or directory
+mktexpk: `mf \mode:=ljfour; mag:=1+140/600; nonstopmode; input cmr10' failed to make cmr10.740pk.
+kpathsea: Appending font creation commands to missfont.log.

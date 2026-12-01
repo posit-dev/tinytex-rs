@@ -276,3 +276,40 @@ fn marginnote_asks_for_a_rerun_until_its_position_is_known() {
     let second = include_str!("../fixtures/log/real-marginnote-resolved.log");
     assert!(!needs_rerun(second));
 }
+
+// ---------------------------------------------------------------- classes and fonts made by mktexpk
+
+/// Matcher `! LaTeX Error: File 'X' not found` for a document class.
+#[test]
+fn a_missing_document_class_is_named() {
+    let log = include_str!("../fixtures/log/real-class-missing.log");
+    assert_eq!(missing_packages(log, None), vec![file("nosuchclasszz.cls")]);
+}
+
+/// A font that needs a PK file, with `mf` and `mf-nowin` absent so that
+/// `mktexpk` fails. The engine log has the `!pdfTeX error ... Font cmr10 at
+/// 740 not found` line (matcher `!... error: ... (file X)`), and `mktexpk`
+/// wrote `missfont.log`, which adds its command.
+#[test]
+fn a_font_with_no_pk_file_is_found_in_the_log_and_missfont_log() {
+    let log = include_str!("../fixtures/log/real-font-pk-missing.log");
+    let missfont = include_str!("../fixtures/log/real-missfont.log");
+    assert_eq!(missing_packages(log, None), vec![font_term("cmr10")]);
+    assert_eq!(
+        missing_packages(log, Some(missfont)),
+        vec![font_term("cmr10"), file("mktexpk")]
+    );
+}
+
+/// The `command not found` matcher reads the line `mktexpk` prints when `mf`
+/// is absent. That line is on `stderr`, and the compile loop reads only the
+/// engine's `.log` file and `missfont.log`, so in a real run this matcher
+/// never sees it (the `.log` has no such line). The test pins that the
+/// matcher works on the real text and that the `.log` does not carry it.
+#[test]
+fn command_not_found_is_on_stderr_and_not_in_the_log() {
+    let stderr = include_str!("../fixtures/log/real-mktexpk-stderr.txt");
+    assert_eq!(missing_packages(stderr, None), vec![file("mf")]);
+    let log = include_str!("../fixtures/log/real-font-pk-missing.log");
+    assert!(!log.contains("command not found"));
+}
