@@ -189,12 +189,10 @@ enum Filter {
     Ldf,
     /// The capture, lowercased (`LGRcmr.fd` is searched as `lgrcmr.fd`).
     Lower,
-    /// The capture, only when the log has a `! Package tikz Error:`.
-    Tikz,
 }
 
 impl Filter {
-    fn apply(self, capture: &str, log: &str) -> Option<String> {
+    fn apply(self, capture: &str) -> Option<String> {
         match self {
             Filter::Plain => Some(capture.to_string()),
             Filter::Font => Some(font_term(capture)),
@@ -205,9 +203,6 @@ impl Filter {
             Filter::Fixed(term) => Some(term.to_string()),
             Filter::Ldf => Some(format!("{capture}.ldf")),
             Filter::Lower => Some(capture.to_lowercase()),
-            Filter::Tikz => log
-                .contains("! Package tikz Error:")
-                .then(|| capture.to_string()),
         }
     }
 }
@@ -250,8 +245,13 @@ static PACKAGE_MATCHERS: LazyLock<Vec<(Regex, Filter)>> = LazyLock::new(|| {
             r".*xdvipdfmx:fatal: pdf_ref_obj.*",
             Filter::Fixed("epstopdf"),
         ),
-        // tikz libraries.
-        (r".* (tikzlibrary[^ ]+?[.]code[.]tex).*", Filter::Tikz),
+        // tikz libraries. Only the library the `! Package tikz Error:` line
+        // names (upstream reads any line that mentions one, so a library that
+        // loaded fine is searched once the log has any tikz error).
+        (
+            r".*! Package tikz Error:.* (tikzlibrary[^ ]+?[.]code[.]tex).*",
+            Filter::Plain,
+        ),
         (
             r".*module 'lua-uni-normalize' not found:.*",
             Filter::Fixed("lua-uni-algos.lua"),
@@ -315,7 +315,7 @@ pub fn missing_packages(log: &str, missfont: Option<&str>) -> Vec<SearchTerm> {
         for captures in regex.captures_iter(&log) {
             // `Fixed` matchers have no capture group.
             let capture = captures.get(1).map_or("", |capture| capture.as_str());
-            if let Some(name) = filter.apply(capture, &log) {
+            if let Some(name) = filter.apply(capture) {
                 push_unique(&mut terms, search_term(name));
             }
         }
@@ -323,8 +323,11 @@ pub fn missing_packages(log: &str, missfont: Option<&str>) -> Vec<SearchTerm> {
 
     // R only (#424): an L3 programming layer mismatch surfaces as an
     // undefined control sequence; the file named by the last `File:` line
-    // before it is from `l3backend`.
-    if re!(r"(?m)^! Undefined control sequence").is_match(&log)
+    // before it is from `l3backend`. Narrower than R: the error's context must
+    // show an L3 internal (`\__`, `\@@_`). Every modern pdflatex log has a
+    // `File: l3backend-pdftex.def` line, so any undefined control sequence
+    // (a typo) would otherwise search for a package that is installed.
+    if undefined_l3_internal(&log)
         && let Some(captures) = re!(r"(?m)^File: ([^ ]+) \d{4,}-\d{2}-\d{2} .*$")
             .captures_iter(&log)
             .last()
@@ -343,6 +346,17 @@ pub fn missing_packages(log: &str, missfont: Option<&str>) -> Vec<SearchTerm> {
         }
     }
     terms
+}
+
+/// Whether an `! Undefined control sequence` error shows an L3 internal name
+/// (`\__...` or `\@@_...`) in its context, the lines up to the next blank line.
+fn undefined_l3_internal(log: &str) -> bool {
+    log.match_indices("! Undefined control sequence")
+        .any(|(at, _)| {
+            let rest = &log[at..];
+            let block = rest.split("\n\n").next().unwrap_or(rest);
+            block.contains("\\__") || block.contains("\\@@_")
+        })
 }
 
 /// R `miss_font()`: the last word of a two-word line is a font, the first the

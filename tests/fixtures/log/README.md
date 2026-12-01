@@ -76,9 +76,10 @@ unavailable in current mode`, so the matcher that wants `! CTeX fontset` does no
 read it. A missing `fandol` under xelatex fails in `fontspec` instead, which the
 font matcher handles.
 
-`real-tikz-library.log` also shows that the tikz matcher reports every
-`tikzlibrary*.code.tex` file the log mentions, loaded or not, once the log has
-a `! Package tikz Error:`. `real-undefined-cs.log` shows that the `l3backend`
-matcher reports `l3backend-pdftex.def` for any undefined control sequence in a
-healthy install (the `File:` line it reads is in every pdflatex log). Both are
-the upstream R behavior.
+`real-tikz-library.log` and `real-undefined-cs.log` were the evidence for two
+false positives that the upstream R matchers have. The tikz matcher now reads
+only the library the `! Package tikz Error:` line names, not one that loaded
+fine. The `l3backend` matcher now needs an L3 internal (`\__`, `\@@_`) in the
+undefined-control-sequence context: every pdflatex log has the
+`File: l3backend-pdftex.def` line the matcher reads, so a typo used to search
+for an installed package.
