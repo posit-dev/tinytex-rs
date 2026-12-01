@@ -48,9 +48,9 @@ fn the_extension_list_is_the_union_of_both_upstreams() {
     assert!(AUX_EXTENSIONS.contains(&"missfont.log"));
     let files = aux_files("doc");
     assert_eq!(files.len(), 21);
-    assert!(files.contains(&"doc.run.xml".to_owned()));
-    assert!(files.contains(&"preview.aux".to_owned()));
-    assert!(files.contains(&"missfont.log".to_owned()));
+    assert!(files.contains(&"doc.run.xml".into()));
+    assert!(files.contains(&"preview.aux".into()));
+    assert!(files.contains(&"missfont.log".into()));
 }
 
 // ---------- Clean ----------
@@ -377,4 +377,71 @@ fn the_copy_fallback_replaces_the_target_whole() {
         .collect();
     names.sort();
     assert_eq!(names, ["doc.tex", "to.pdf"]);
+}
+
+// ---------- a stem that is not UTF-8 ----------
+
+/// A file name in Latin-1, `résumé`, which is not valid UTF-8. Such names
+/// exist only where the filesystem allows them (Linux; macOS's APFS refuses
+/// them), but the names the compile derives are tested in memory on any unix.
+#[cfg(unix)]
+fn latin1_stem() -> &'static std::ffi::OsStr {
+    use std::os::unix::ffi::OsStrExt;
+    std::ffi::OsStr::from_bytes(b"r\xe9sum\xe9")
+}
+
+#[cfg(unix)]
+fn with_ext(stem: &std::ffi::OsStr, ext: &str) -> std::ffi::OsString {
+    let mut name = stem.to_os_string();
+    name.push(".");
+    name.push(ext);
+    name
+}
+
+#[cfg(unix)]
+#[test]
+fn the_names_derived_from_a_stem_that_is_not_utf8_keep_its_bytes() {
+    let stem = latin1_stem();
+    let tex = std::path::Path::new("/docs").join(with_ext(stem, "tex"));
+    for ext in ["log", "pdf", "aux", "bcf", "idx"] {
+        assert_eq!(
+            tinytex::test_support::output_name(&tex, ext),
+            with_ext(stem, ext),
+            "{ext}"
+        );
+    }
+    let files = aux_files(stem);
+    assert_eq!(files[0], with_ext(stem, AUX_EXTENSIONS[0]));
+    assert!(files.contains(&with_ext(stem, "run.xml")));
+    assert!(files.contains(&"missfont.log".into()));
+}
+
+/// The whole compile, on a filesystem that holds such a name.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_document_whose_name_is_not_utf8_compiles_and_cleans_up() {
+    let stem = latin1_stem();
+    let d = doc();
+    let source = d.dir.path().join(with_ext(stem, "tex"));
+    std::fs::rename(&d.tex, &source).unwrap();
+    let x = tex(&model(&[], &[], &[]));
+    x.on(
+        "pdflatex",
+        &[],
+        vec![
+            Reply::ok()
+                .creates(with_ext(stem, "log"), CLEAN_LOG)
+                .creates(with_ext(stem, "aux"), "\\relax\n")
+                .creates(with_ext(stem, "pdf"), "%PDF-1.5"),
+        ],
+    );
+    let compiled = super::compile_support::compiler("non-utf8")
+        .compile(&source, &CompileRequest::new(), &x, &tinytex::NullObserver)
+        .unwrap();
+    assert_eq!(compiled.pdf, d.dir.path().join(with_ext(stem, "pdf")));
+    assert!(compiled.pdf.exists());
+    assert!(
+        !d.dir.path().join(with_ext(stem, "aux")).exists(),
+        "the cleanup found the .aux"
+    );
 }

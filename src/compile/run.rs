@@ -8,7 +8,7 @@
 //! `interrupted()` is tested first and wins.
 
 use std::collections::BTreeSet;
-use std::ffi::OsString;
+use std::ffi::{OsStr, OsString};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::process::Output;
@@ -22,7 +22,7 @@ use crate::exec::{CommandSpec, Event, Exec, Observer};
 use crate::log::{self, InstallFailure, SearchTerm};
 use crate::tlmgr::{InstallCause, InstallOutcome, InstallProblem, Tlmgr, TlmgrError};
 
-use super::place::{aux_files, move_file, tweak_aux};
+use super::place::{aux_files, move_file, stem_name, tweak_aux};
 use super::{
     Bib, Clean, CompileError, CompileRequest, Compiled, Diagnostics, Driver, Engine, KeepLog,
     OnBibFailure, Recover, ToolFault, ToolKind,
@@ -82,7 +82,7 @@ struct Session<'a> {
     /// The `.tex` file's directory: the working directory of every command.
     dir: PathBuf,
     file_name: OsString,
-    stem: String,
+    stem: OsString,
     out_dir: PathBuf,
     min: u32,
     max: u32,
@@ -99,7 +99,7 @@ struct Session<'a> {
     /// The auxiliary files that existed before the run (after the stale log
     /// and output were removed); `None` until the run starts, so a request
     /// rejected up front touches nothing.
-    before: Option<BTreeSet<String>>,
+    before: Option<BTreeSet<OsString>>,
 }
 
 /// The flags that already choose the output format of `latexmk` (Quarto 1's
@@ -206,6 +206,11 @@ pub(crate) fn input_path_var(paths: &[PathBuf], inherited: Option<&std::ffi::OsS
     value
 }
 
+/// The `.tex` file's stem, as the bytes it has ([`stem_name`]).
+pub(crate) fn stem_of(tex: &Path) -> OsString {
+    tex.file_stem().map(OsStr::to_os_string).unwrap_or_default()
+}
+
 /// Whether `name` is an engine (the TeX engines and `latexmk`) or an
 /// auxiliary tool.
 fn kind_of(name: &str) -> ToolKind {
@@ -291,10 +296,7 @@ impl<'a> Session<'a> {
                 message: format!("`{}` is not a file name", tex.display()),
             })?
             .to_owned();
-        let stem = tex
-            .file_stem()
-            .map(|s| s.to_string_lossy().into_owned())
-            .unwrap_or_default();
+        let stem = stem_of(tex);
         let out_dir = match &req.output_dir {
             Some(d) => dir.join(d),
             None => dir.clone(),
@@ -330,15 +332,15 @@ impl<'a> Session<'a> {
     // ---------- paths and commands ----------
 
     fn out_file(&self, ext: &str) -> PathBuf {
-        self.out_dir.join(format!("{}.{ext}", self.stem))
+        self.out_dir.join(stem_name(&self.stem, ext))
     }
 
     /// An auxiliary file's path as the tools see it: relative to the `.tex`
     /// directory, which is their working directory.
-    fn rel(&self, name: &str) -> PathBuf {
+    fn rel(&self, name: impl AsRef<Path>) -> PathBuf {
         match &self.req.output_dir {
             Some(d) => d.join(name),
-            None => PathBuf::from(name),
+            None => name.as_ref().to_path_buf(),
         }
     }
 
@@ -803,7 +805,7 @@ impl<'a> Session<'a> {
         let mut spec = self.tool(&command, &override_path)?;
         spec.args.extend(args.iter().map(Into::into));
         spec.args
-            .push(self.rel(&format!("{}.idx", self.stem)).into_os_string());
+            .push(self.rel(stem_name(&self.stem, "idx")).into_os_string());
         let out = self.exec_tool(spec, &command, false, override_path.is_none())?;
         if !out.status.success()
             && let Some(e) = incompatible(&command, &out)
@@ -1115,7 +1117,7 @@ impl<'a> Session<'a> {
             KeepLog::OnFailure => !success,
             KeepLog::OnWarnings => !success || warnings,
         };
-        let log_name = format!("{}.log", self.stem);
+        let log_name = stem_name(&self.stem, "log");
         for name in aux_files(&self.stem) {
             if before.contains(&name) || (keep_log && name == log_name) {
                 continue;
