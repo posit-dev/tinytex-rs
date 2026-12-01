@@ -434,7 +434,7 @@ impl Tlmgr<'_> {
         -> Result<Vec<String>, TlmgrError>;
     pub fn install_for_log(&self, log: &str, missfont: Option<&str>)      // R `parse_install`
         -> Result<InstallOutcome, TlmgrError>;
-    pub fn is_installed(&self, pkg: &str) -> bool;
+    pub fn is_installed(&self, pkg: &str) -> Result<bool, TlmgrError>;
     pub fn install(&self, pkgs: &[String]) -> Result<InstallOutcome, TlmgrError>;  // batch; recheck under the lock;
                                                                                     // accept 0 only; retry once (§3.2)
     pub fn update(&self, opts: UpdateOpts) -> Result<UpdateOutcome, TlmgrError>;   // Updated | TexLiveTooOld{..} | Skipped

@@ -412,8 +412,8 @@ mod real {
         let fake_d = dist("conf-real-is-installed");
         let fx = fake(&model(&[have.as_str()], &[], &[]));
         let simulated = Tlmgr::new(&fake_d, &cfg, &fx, &NullObserver);
-        assert!(real.is_installed(&have) && simulated.is_installed(&have));
-        assert!(!real.is_installed(absent) && !simulated.is_installed(absent));
+        assert!(real.is_installed(&have).unwrap() && simulated.is_installed(&have).unwrap());
+        assert!(!real.is_installed(absent).unwrap() && !simulated.is_installed(absent).unwrap());
     }
 
     /// The `--repository` for calls that contact one: what Phase 1's script

@@ -754,7 +754,31 @@ fn is_installed_is_false_for_a_package_tlmgr_does_not_know() {
     let x = FakeTex::new();
     x.reply("tlmgr", &["info"], Reply::code(1).stderr(NOT_LOCALLY));
     let cfg = Config::default();
-    assert!(!Tlmgr::new(&d, &cfg, &x, &NullObserver).is_installed("animate"));
+    assert!(
+        !Tlmgr::new(&d, &cfg, &x, &NullObserver)
+            .is_installed("animate")
+            .unwrap()
+    );
+}
+
+#[test]
+fn is_installed_returns_a_real_failure_as_an_error() {
+    // A plain `die` (fixture `install-readonly`, exit 2) is not "unknown".
+    let d = dist("is-installed-err");
+    let x = FakeTex::new();
+    x.reply(
+        "tlmgr",
+        &["info"],
+        super::tlmgr_model::fixture("install-readonly"),
+    );
+    let cfg = Config::default();
+    let err = Tlmgr::new(&d, &cfg, &x, &NullObserver)
+        .is_installed("animate")
+        .unwrap_err();
+    assert!(
+        matches!(err, TlmgrError::Command { code: Some(2), .. }),
+        "{err:?}"
+    );
 }
 
 #[test]
@@ -785,8 +809,8 @@ fn is_installed_reads_the_name_list() {
     let x = fake(&model(&["framed"], &[], &[]));
     let cfg = Config::default();
     let t = Tlmgr::new(&d, &cfg, &x, &NullObserver);
-    assert!(t.is_installed("framed"));
-    assert!(!t.is_installed("xcolor"));
+    assert!(t.is_installed("framed").unwrap());
+    assert!(!t.is_installed("xcolor").unwrap());
 }
 
 #[test]

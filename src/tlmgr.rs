@@ -996,10 +996,10 @@ impl Tlmgr<'_> {
             .collect())
     }
 
-    /// Whether `pkg` is installed. Any failure to find out counts as no.
-    pub fn is_installed(&self, pkg: &str) -> bool {
-        self.installed_among(&[pkg.to_owned()])
-            .is_ok_and(|set| set.contains(pkg))
+    /// Whether `pkg` is installed. A package `tlmgr` does not know is not
+    /// installed; any other failure to find out is the error.
+    pub fn is_installed(&self, pkg: &str) -> Result<bool, TlmgrError> {
+        Ok(self.installed_among(&[pkg.to_owned()])?.contains(pkg))
     }
 
     /// The packages a LaTeX log asks for (R `parse_packages`): file searches
