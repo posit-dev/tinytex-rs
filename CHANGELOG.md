@@ -17,6 +17,9 @@ the `tinytex` command-line binary (`cli` feature): `compile`, `detect`,
   of `info`.
 - The JSON of `tinytex tlmgr info --json` gains an `unknown` field, the names listed in
   `InfoReply::unknown`. The change is additive, so `schema` stays 1.
+- `tlmgr`, `fmtutil`, and `updmap` run with `LC_ALL=C`, so a user locale that is not
+  installed no longer makes perl print warnings on every run. Engines and other tools keep
+  the caller's locale.
 
 ### Fixed
 
