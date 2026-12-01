@@ -377,3 +377,38 @@ fn the_year_text_from_a_search_is_texlive_too_old() {
         "{err:?}"
     );
 }
+
+// ---------- exit status 255 ----------
+
+#[test]
+fn status_255_without_the_outdated_text_is_other() {
+    let p = problems_for(
+        "s255-other",
+        &["a"],
+        Reply::code(255).stderr("Can't locate object method \"x\" via package \"y\"\n"),
+    );
+    assert_eq!(causes(&p), [(InstallCause::Other, pkgs(&["a"]))]);
+}
+
+#[test]
+fn an_outdated_tlmgr_still_runs_update_self_and_a_second_install() {
+    let d = dist("outdated-retry");
+    let m = model(&[], &["animate"], &[(255, false), (0, true)]);
+    let x = fake(&m);
+    m.raw("install", fixture("install-tlmgr-outdated"));
+    let cfg = Config::default();
+    let out = Tlmgr::new(&d, &cfg, &x, &NullObserver)
+        .install(&pkgs(&["animate"]))
+        .unwrap();
+    assert_eq!(
+        super::tlmgr_model::without_info(x.lines()),
+        [
+            "tlmgr install animate",
+            "tlmgr update --self",
+            "fmtutil --sys --all",
+            "tlmgr install animate"
+        ]
+    );
+    assert_eq!(out.installed, ["animate"]);
+    assert!(out.problems.is_empty());
+}

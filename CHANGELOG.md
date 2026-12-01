@@ -39,6 +39,10 @@ the `tinytex` command-line binary (`cli` feature): `compile`, `detect`,
 
 ### Fixed
 
+- `Tlmgr::install` no longer accepts exit status 255 as a success. It is Perl's `die`, as
+  when `tlmgr` itself must be updated first; the install now retries after `update --self`
+  as for any other failure, and the cause of that text is `InstallCause::TlmgrOutdated`.
+  Quarto 1 accepts 255.
 - The year text (`Local TeX Live (2025) is older than remote repository (2026)`) is read
   from `tlmgr install` and `tlmgr search` as well as from `tlmgr update`, so it is no longer
   lost when updates are off (`TlmgrUpdate::Never`). `Tlmgr::install` then fails with
