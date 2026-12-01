@@ -56,6 +56,9 @@ fn each_compile_error_variant_has_its_code_and_exit_code() {
             CompileError::PackageInstall {
                 reason: InstallFailure::NoMatch,
                 source: command_failed(),
+                packages: vec![],
+                problems: vec![],
+                update_warnings: vec![],
             },
             "package_install",
             1,
@@ -64,6 +67,9 @@ fn each_compile_error_variant_has_its_code_and_exit_code() {
             CompileError::PackageInstall {
                 reason: InstallFailure::InstallFailed,
                 source: command_failed(),
+                packages: vec![],
+                problems: vec![],
+                update_warnings: vec![],
             },
             "package_install",
             1,
@@ -75,6 +81,9 @@ fn each_compile_error_variant_has_its_code_and_exit_code() {
                     local: 2024,
                     remote: 2025,
                 },
+                packages: vec![],
+                problems: vec![],
+                update_warnings: vec![],
             },
             "texlive_too_old",
             5,
@@ -314,4 +323,33 @@ fn help_exits_0_on_stdout() {
     let ran = run(None, &["--help"]);
     assert_eq!(ran.code, 0);
     assert!(ran.out.contains("compile"), "{}", ran.out);
+}
+
+#[test]
+fn a_failed_tlmgr_command_prints_its_details_in_json() {
+    let x = Arc::new(FakeTex::new());
+    x.on(
+        "tlmgr",
+        &["remove"],
+        vec![Reply::code(1).stderr(super::tlmgr_model::fixture_text(
+            "remove-notinstalled",
+            "stderr",
+        ))],
+    );
+    let ran = run_with(
+        &x,
+        Some("cli-tlmgr-details"),
+        true,
+        os(&["tlmgr", "remove", "--json", "nosuch_zzz"]),
+    );
+    assert_eq!(ran.code, 1, "{}", ran.err);
+    assert_error_object(&ran, "tlmgr");
+    let v = ran.json();
+    assert_eq!(v["details"]["exit_code"], 1, "{v}");
+    assert!(
+        v["details"]["stderr"]
+            .as_str()
+            .is_some_and(|s| s.contains("not to be found")),
+        "{v}"
+    );
 }

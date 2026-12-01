@@ -89,7 +89,10 @@ distribution is writable.
 Standard output carries the result: the output path, or with `--json` an
 object `{"schema": 1, ...}`. Standard error carries progress (`--events json`
 prints one JSON object per line, with a `type` tag) and diagnostics. A JSON
-error is `{"schema": 1, "code": ..., "message": ...}`. Readers ignore unknown
+error is `{"schema": 1, "code": ..., "message": ...}`, with a `details` object
+for a LaTeX failure, a package install (`reason`, `packages`, `problems`,
+`update_warnings`, `source`), and a failed `tlmgr` command (`program`, `args`,
+`exit_code`, `stderr`) or the TeX Live year mismatch. Readers ignore unknown
 fields and unknown `type` values; removing or retyping a field bumps `schema`.
 
 | Exit code | Meaning |
