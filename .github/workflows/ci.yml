@@ -68,6 +68,14 @@ jobs:
         os: [ubuntu-latest, macos-latest]
     env:
       TINYTEX_RS_REQUIRE_TEX: "1"
+      # The repository `.github/scripts/tinytex-repository.sh` reads the
+      # current TeX Live year from: one pinned mirror host, never the
+      # mirror.ctan.org redirector. The redirector sent the ubuntu runner to a
+      # mirror whose certificate chain curl rejects (`unable to get local
+      # issuer certificate`), which failed a conformance test on main
+      # (2026-12-01). q2 pins the same host (quarto-dev/q2
+      # .github/workflows/test-suite.yml, TINYTEX_REPOSITORY).
+      TINYTEX_DEFAULT_REPOSITORY: "https://mirror.math.princeton.edu/pub/CTAN/systems/texlive/tlnet"
       # The release of rstudio/tinytex-releases that R's install script
       # downloads (the script wants the version without the `v`), and the
       # installer bundle. The version tracks q2's pin (TINYTEX_VERSION in
