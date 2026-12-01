@@ -193,28 +193,25 @@ static TOO_OLD: LazyLock<Regex> = LazyLock::new(|| {
         .expect("valid regex")
 });
 
-/// The lines `tlmgr info` prints for a package it does not know: one naming the package
-/// (`package X not locally!` with `--only-installed`, `package X not found neither locally
-/// nor remote!` without it), then two lines closing the run.
+/// The line `tlmgr info` prints for a package it does not know: `package X not
+/// locally!` with `--only-installed`, `package X not found neither locally nor
+/// remote!` without it. The program-name prefix (`tlmgr:`, `tlmgr.pl:`, or a full
+/// path) is not part of the match, because a launcher can change it.
 static UNKNOWN_PACKAGE_LINE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(
-        r"^tlmgr: (?:package \S+ not (?:locally|found neither locally nor remote)!|action info returned an error; continuing\.|An error has occurred\. See above messages\. Exiting\.)$",
-    )
-    .expect("valid regex")
+    Regex::new(r"(?:^|\s)package (\S+) not (?:locally|found neither locally nor remote)!$")
+        .expect("valid regex")
 });
 
-/// Whether `stderr` from a failed `tlmgr info` says only that packages are unknown: it names
-/// at least one and holds no other complaint.
-fn only_unknown_packages(stderr: &str) -> bool {
-    let mut lines = stderr.lines().map(str::trim).filter(|l| !l.is_empty());
-    let mut named = false;
-    for line in lines.by_ref() {
-        if !UNKNOWN_PACKAGE_LINE.is_match(line) {
-            return false;
-        }
-        named |= line.starts_with("tlmgr: package ");
-    }
-    named
+/// The requested names that `stderr` reports as unknown. Names compare as whole
+/// strings, never as patterns or substrings; lines of any other kind are ignored.
+fn unknown_among(stderr: &str, requested: &BTreeSet<&str>) -> BTreeSet<String> {
+    stderr
+        .lines()
+        .filter_map(|l| UNKNOWN_PACKAGE_LINE.captures(l))
+        .filter_map(|c| c.get(1).map(|m| m.as_str()))
+        .filter(|name| requested.contains(name))
+        .map(str::to_owned)
+        .collect()
 }
 
 /// A `texlive.tlpdb.<md5>` copy under `tlpkg` (R `delete_tlpdb_files`).
@@ -405,23 +402,30 @@ impl Tlmgr<'_> {
         args.extend(pkgs.iter().cloned());
         let spec = self.tlmgr_spec(&args, false);
         let out = self.exec(&spec)?;
-        // R reads the list whatever the status is: `tlmgr info` exits non-zero
-        // when one of several packages is unknown, and still lists the rest.
-        // When none of them is known it lists nothing, so an empty list with a
-        // failing status is the answer for unknown packages, not a failure.
-        // Anything else on stderr is a real failure and stays an error.
-        if !out.status.success()
-            && out.stdout.is_empty()
-            && !only_unknown_packages(&String::from_utf8_lossy(&out.stderr))
-        {
-            return Err(Self::command_error(&spec, &out));
-        }
-        Ok(String::from_utf8_lossy(&out.stdout)
+        let rows: Vec<Vec<String>> = String::from_utf8_lossy(&out.stdout)
             .lines()
             .map(str::trim)
             .filter(|l| !l.is_empty())
             .map(|l| l.split(',').map(str::to_owned).collect())
-            .collect())
+            .collect();
+        if out.status.success() {
+            return Ok(rows);
+        }
+        // `tlmgr info` exits 1 when a requested package is unknown, and still
+        // lists the known ones. Its status is a bitmask (2 is an error), and a
+        // `tldie` also exits 1, so the status alone proves nothing: the reply
+        // means "unknown" only when it is exactly 1 and the listed rows plus the
+        // names stderr reports as unknown account for every requested name.
+        // Anything else is a real failure.
+        let requested: BTreeSet<&str> = pkgs.iter().map(String::as_str).collect();
+        let unknown = unknown_among(&String::from_utf8_lossy(&out.stderr), &requested);
+        if out.status.code() == Some(1)
+            && !unknown.is_empty()
+            && rows.len() + unknown.len() >= requested.len()
+        {
+            return Ok(rows);
+        }
+        Err(Self::command_error(&spec, &out))
     }
 
     /// The repository `tlmgr` uses (`tlmgr option repository`).

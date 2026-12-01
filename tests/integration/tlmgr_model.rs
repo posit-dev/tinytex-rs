@@ -53,11 +53,7 @@ impl Model {
 /// conversion; see `.gitattributes`). Panics when a file is missing or is not
 /// UTF-8, so a mistyped name fails the test that uses it.
 pub fn fixture(name: &str) -> Reply {
-    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/tlmgr");
-    let read = |ext: &str| {
-        let path = dir.join(format!("{name}.{ext}"));
-        std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
-    };
+    let read = |ext: &str| fixture_text(name, ext);
     let code: i32 = read("status")
         .trim()
         .parse()
@@ -65,6 +61,15 @@ pub fn fixture(name: &str) -> Reply {
     Reply::code(code)
         .stdout(read("stdout"))
         .stderr(read("stderr"))
+}
+
+/// One file of a captured fixture (`ext` is `status`, `stdout`, or `stderr`),
+/// for a test that builds a variant of a real reply. Panics like [`fixture`].
+pub fn fixture_text(name: &str, ext: &str) -> String {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/tlmgr")
+        .join(format!("{name}.{ext}"));
+    std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
 }
 
 pub fn model(installed: &[&str], installable: &[&str], script: &[(i32, bool)]) -> Arc<Model> {
