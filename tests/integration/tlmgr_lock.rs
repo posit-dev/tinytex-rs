@@ -229,18 +229,37 @@ fn cross_process_child() {
         .unwrap();
 }
 
-fn spawn_child(root: &Path, log: &Path, id: &str, pkg: &str, hold_ms: u64) -> Child {
-    Command::new(std::env::current_exe().unwrap())
-        .args(["--exact", CHILD_TEST, "--nocapture"])
-        .env("TLOCK_ROOT", root)
-        .env("TLOCK_LOG", log)
-        .env("TLOCK_ID", id)
-        .env("TLOCK_PKG", pkg)
-        .env("TLOCK_HOLD_MS", hold_ms.to_string())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .unwrap()
+/// A child process that is killed when dropped, so a failed assertion cannot
+/// leave a holder running.
+struct Reaped(Child);
+
+impl Reaped {
+    fn kill(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+impl Drop for Reaped {
+    fn drop(&mut self) {
+        self.kill();
+    }
+}
+
+fn spawn_child(root: &Path, log: &Path, id: &str, pkg: &str, hold_ms: u64) -> Reaped {
+    Reaped(
+        Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", CHILD_TEST, "--nocapture"])
+            .env("TLOCK_ROOT", root)
+            .env("TLOCK_LOG", log)
+            .env("TLOCK_ID", id)
+            .env("TLOCK_PKG", pkg)
+            .env("TLOCK_HOLD_MS", hold_ms.to_string())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap(),
+    )
 }
 
 fn read_log(log: &Path) -> Vec<String> {
@@ -267,11 +286,11 @@ fn wait_for_line(log: &Path, prefix: &str) {
 fn installs_in_separate_processes_do_not_overlap() {
     let root = make_root();
     let log = root.path().join("log.txt");
-    let children: Vec<Child> = (0..4)
+    let children: Vec<Reaped> = (0..4)
         .map(|i| spawn_child(root.path(), &log, &i.to_string(), &format!("p{i}"), 300))
         .collect();
     for mut c in children {
-        assert!(c.wait().unwrap().success());
+        assert!(c.0.wait().unwrap().success());
     }
     let lines = read_log(&log);
     assert_eq!(lines.len(), 8, "{lines:?}");
@@ -289,8 +308,7 @@ fn a_killed_holder_releases_the_lock() {
     let log = root.path().join("log.txt");
     let mut holder = spawn_child(root.path(), &log, "holder", "held", 120_000);
     wait_for_line(&log, "start holder");
-    holder.kill().unwrap();
-    holder.wait().unwrap();
+    holder.kill();
 
     let x = logging_tlmgr(root.path(), &log, "survivor", Duration::ZERO);
     let cfg = Config::default();
@@ -328,8 +346,7 @@ fn a_waiter_in_this_process_stops_when_interrupted() {
         "{:?}",
         t.elapsed()
     );
-    holder.kill().unwrap();
-    holder.wait().unwrap();
+    holder.kill();
     assert!(matches!(err, TlmgrError::Interrupted), "{err:?}");
     assert!(t.elapsed() < Duration::from_secs(10), "{:?}", t.elapsed());
     assert!(
@@ -346,7 +363,7 @@ fn the_second_process_finds_the_package_the_first_installed() {
     wait_for_line(&log, "start a");
     let b = spawn_child(root.path(), &log, "b", "same", 300);
     for mut c in [a, b] {
-        assert!(c.wait().unwrap().success());
+        assert!(c.0.wait().unwrap().success());
     }
     let installs = read_log(&log)
         .iter()
