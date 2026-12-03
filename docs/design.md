@@ -156,8 +156,17 @@ A naming note for q2 readers: q2 also uses "engine" for knitr and Jupyter execut
   **not** reset between compiles. (R\'s `update_noted` is set only for `TexLiveTooOld` and
   is reset at the end of each `latexmk()` call, so R updates again on every failure; in a
   long-lived preview server that would repeat `update --self` on every compile.)
-  The guard is its own type, so a cross-process advisory file lock can replace it later. No
-  async regime is committed: the lock is a blocking lock, and an async caller wraps calls in
+  **Across processes.** The guard also holds an advisory file lock (`File::try_lock`) on
+  `<root>/.tinytex-rs.lock`, taken after the mutex and released before it. `tlmgr` does not
+  guard against concurrent writers: eight concurrent installs all exit 0 and only one is
+  recorded in `texlive.tlpdb` (measured 2026-12-03), and nextest's per-test processes, or a
+  preview plus a render, share no mutex. The file sits at the root, not under `tlpkg/`,
+  because `tlmgr update --self` replaces files there and a Windows handle inside a directory
+  blocks renaming it. A handle's lock dies with its process, so a killed holder releases it.
+  When the root is unknown, or the file cannot be created or locked (a read-only tree), the
+  mutex is the only layer. The lock is advisory: `tlmgr` run by hand ignores it. Compiles and
+  read-only calls still take the same exclusive lock; a shared lock for readers is a later
+  option. No async regime is committed: the lock is a blocking lock, and an async caller wraps calls in
   `spawn_blocking` as it must for the compile itself.
 - **Command environment.** `Distribution::command()` prepends the distribution\'s
   `bin_dir` to `PATH` for every program. `TEXLIVE_PREFER_OWN=1` is set **only** for

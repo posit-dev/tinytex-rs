@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.1
+
+### Fixed
+
+- Concurrent processes no longer lose each other's `tlmgr` installs. The install lock was an
+  in-process mutex, so separate processes (a test runner's per-test processes, a preview and
+  a render) ran `tlmgr` at once, and `tlmgr` does not guard against that: eight concurrent
+  installs all exited 0 and only one was recorded in `texlive.tlpdb`. The lock now also holds
+  an advisory file lock on `<root>/.tinytex-rs.lock`. A tree where that file cannot be created
+  or locked, or whose root is unknown, keeps the in-process lock only.
+
 ## 0.2.0
 
 The API is still a `0.x` pre-release and is not frozen. This release breaks
